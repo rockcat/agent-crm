@@ -7,7 +7,7 @@ export const ContactInput = z.object({
   phone: z.string().optional(),
   role: z.string().optional(),
   company_name: z.string().optional(),
-  status: z.enum(['lead', 'active', 'churned']).default('lead'),
+  status: z.enum(['lead', 'active', 'churned']).optional(),
 });
 
 export const DealInput = z.object({
@@ -69,23 +69,26 @@ export const crmService = {
     let companyId: number | null = null;
 
     if (data.company_name) {
-      db.prepare(`INSERT OR IGNORE INTO companies (name) VALUES (?)`).run(data.company_name);
-      const co = db.prepare(`SELECT id FROM companies WHERE name = ?`).get(data.company_name) as { id: number };
+      db.prepare(`
+        INSERT INTO companies (name)
+        SELECT ? WHERE NOT EXISTS (SELECT 1 FROM companies WHERE name = ?)
+      `).run(data.company_name, data.company_name);
+      const co = db.prepare(`SELECT id FROM companies WHERE name = ? ORDER BY id LIMIT 1`).get(data.company_name) as { id: number };
       companyId = co.id;
     }
 
     const stmt = db.prepare(`
       INSERT INTO contacts (company_id, name, email, phone, role, status)
-      VALUES (?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, COALESCE(?, 'lead'))
       ON CONFLICT(email) DO UPDATE SET
         name = excluded.name,
         phone = COALESCE(excluded.phone, contacts.phone),
         role = COALESCE(excluded.role, contacts.role),
         company_id = COALESCE(excluded.company_id, contacts.company_id),
-        status = excluded.status
+        status = COALESCE(?, contacts.status)
       RETURNING *
     `);
-    return stmt.get(companyId, data.name, data.email ?? null, data.phone ?? null, data.role ?? null, data.status);
+    return stmt.get(companyId, data.name, data.email ?? null, data.phone ?? null, data.role ?? null, data.status ?? null, data.status ?? null);
   },
 
   createDeal(raw: z.input<typeof DealInput>) {

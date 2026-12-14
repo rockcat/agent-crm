@@ -24,3 +24,10 @@ removed.
 
 Use Node.js 24 and run `npm ci` followed by `npm start`. By default the database
 is `crm.db` in the current directory; set `CRM_DB_PATH` to use another path.
+
+Contact upserts match existing contacts by email. A new contact defaults to
+`lead`; omitting status on an update preserves its current status. Company
+names are matched exactly and existing matches are reused. Existing duplicate
+company records are not automatically merged.
+
+Run the regression tests with `npm test`.
