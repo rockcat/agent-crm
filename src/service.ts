@@ -4,10 +4,19 @@ import { db } from './db.ts';
 export const ContactInput = z.object({
   name: z.string().min(1),
   email: z.email().optional(),
+  email_verified: z.boolean().optional(),
   phone: z.string().optional(),
   role: z.string().optional(),
   company_name: z.string().optional(),
   status: z.enum(['lead', 'active', 'churned']).optional(),
+});
+
+export const ContactUpdateInput = ContactInput.extend({
+  email: z.email().nullable(),
+  phone: z.string().nullable(),
+  role: z.string().nullable(),
+  company_name: z.string().nullable(),
+  status: z.enum(['lead', 'active', 'churned']),
 });
 
 export const DealInput = z.object({
@@ -26,6 +35,26 @@ export const InteractionInput = z.object({
   next_step: z.string().optional(),
   due_date: z.string().optional(),
 });
+
+export const CompanySectorInput = z.object({
+  sector: z.string().trim().min(1).nullable(),
+});
+
+function validateVerification(email: string | null | undefined, verified: boolean | undefined) {
+  if (verified && !email) {
+    throw new z.ZodError([{ code: 'custom', path: ['email_verified'], message: 'An email address is required to mark it verified.' }]);
+  }
+}
+
+function findOrCreateCompany(name: string | null | undefined) {
+  if (!name) return null;
+  db.prepare(`
+    INSERT INTO companies (name)
+    SELECT ? WHERE NOT EXISTS (SELECT 1 FROM companies WHERE name = ?)
+  `).run(name, name);
+  const company = db.prepare(`SELECT id FROM companies WHERE name = ? ORDER BY id LIMIT 1`).get(name) as { id: number };
+  return company.id;
+}
 
 export const crmService = {
   searchContacts(query?: string, status?: string) {
@@ -52,7 +81,7 @@ export const crmService = {
 
   getContactContext(contactId: number) {
     const contact = db
-      .prepare(`SELECT c.*, co.name AS company_name FROM contacts c LEFT JOIN companies co ON c.company_id = co.id WHERE c.id = ?`)
+      .prepare(`SELECT c.*, co.name AS company_name, co.industry AS company_sector FROM contacts c LEFT JOIN companies co ON c.company_id = co.id WHERE c.id = ?`)
       .get(contactId);
     if (!contact) return null;
 
@@ -66,29 +95,63 @@ export const crmService = {
 
   upsertContact(raw: z.input<typeof ContactInput>) {
     const data = ContactInput.parse(raw);
-    let companyId: number | null = null;
-
-    if (data.company_name) {
-      db.prepare(`
-        INSERT INTO companies (name)
-        SELECT ? WHERE NOT EXISTS (SELECT 1 FROM companies WHERE name = ?)
-      `).run(data.company_name, data.company_name);
-      const co = db.prepare(`SELECT id FROM companies WHERE name = ? ORDER BY id LIMIT 1`).get(data.company_name) as { id: number };
-      companyId = co.id;
-    }
+    validateVerification(data.email, data.email_verified);
+    const companyId = findOrCreateCompany(data.company_name);
+    const verified = data.email_verified === undefined ? null : Number(data.email_verified);
 
     const stmt = db.prepare(`
-      INSERT INTO contacts (company_id, name, email, phone, role, status)
-      VALUES (?, ?, ?, ?, ?, COALESCE(?, 'lead'))
+      INSERT INTO contacts (company_id, name, email, phone, role, status, email_verified)
+      VALUES (?, ?, ?, ?, ?, COALESCE(?, 'lead'), COALESCE(?, 0))
       ON CONFLICT(email) DO UPDATE SET
         name = excluded.name,
         phone = COALESCE(excluded.phone, contacts.phone),
         role = COALESCE(excluded.role, contacts.role),
         company_id = COALESCE(excluded.company_id, contacts.company_id),
-        status = COALESCE(?, contacts.status)
+        status = COALESCE(?, contacts.status),
+        email_verified = COALESCE(?, contacts.email_verified)
       RETURNING *
     `);
-    return stmt.get(companyId, data.name, data.email ?? null, data.phone ?? null, data.role ?? null, data.status ?? null, data.status ?? null);
+    return stmt.get(companyId, data.name, data.email ?? null, data.phone ?? null, data.role ?? null, data.status ?? null, verified, data.status ?? null, verified);
+  },
+
+  updateContact(contactId: number, raw: z.input<typeof ContactUpdateInput>) {
+    const data = ContactUpdateInput.parse(raw);
+    validateVerification(data.email, data.email_verified);
+
+    db.exec('BEGIN');
+    try {
+      const current = db.prepare('SELECT email, email_verified FROM contacts WHERE id = ?').get(contactId);
+      if (!current) {
+        db.exec('COMMIT');
+        return null;
+      }
+      const companyId = findOrCreateCompany(data.company_name);
+      const verified = data.email !== current.email ? 0
+        : data.email_verified === undefined ? current.email_verified : Number(data.email_verified);
+      const updated = db.prepare(`
+        UPDATE contacts SET name = ?, email = ?, phone = ?, role = ?, company_id = ?, status = ?, email_verified = ?
+        WHERE id = ? RETURNING *
+      `).get(data.name, data.email, data.phone, data.role, companyId, data.status, verified, contactId);
+      db.exec('COMMIT');
+      return updated ?? null;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  },
+
+  updateCompanySector(companyId: number, raw: z.input<typeof CompanySectorInput>) {
+    const { sector } = CompanySectorInput.parse(raw);
+    return db.prepare('UPDATE companies SET industry = ? WHERE id = ? RETURNING id, name, industry AS sector')
+      .get(sector, companyId) ?? null;
+  },
+
+  listOpenDeals() {
+    return db.prepare(`
+      SELECT * FROM deals
+      WHERE stage IN ('new', 'qualified', 'proposal')
+      ORDER BY updated_at DESC, id DESC
+    `).all();
   },
 
   createDeal(raw: z.input<typeof DealInput>) {

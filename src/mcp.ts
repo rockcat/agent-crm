@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
-import { crmService, ContactInput, DealInput, InteractionInput } from './service.ts';
+import { crmService, ContactInput, CompanySectorInput, DealInput, InteractionInput } from './service.ts';
 
 const jsonResult = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
@@ -44,6 +44,18 @@ export function createCrmMcpServer() {
       inputSchema: ContactInput,
     },
     async (input) => jsonResult(crmService.upsertContact(input))
+  );
+
+  server.registerTool(
+    'update_company_sector',
+    {
+      description: 'Set or clear a company sector for all contacts linked to that company.',
+      inputSchema: CompanySectorInput.extend({ company_id: z.number().int() }),
+    },
+    async ({ company_id, sector }) => {
+      const company = crmService.updateCompanySector(company_id, { sector });
+      return company ? jsonResult(company) : { isError: true, content: [{ type: 'text', text: `Company ${company_id} not found` }] };
+    }
   );
 
   server.registerTool(

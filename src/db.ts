@@ -21,6 +21,7 @@ db.exec(`
     company_id INTEGER REFERENCES companies(id) ON DELETE SET NULL,
     name TEXT NOT NULL,
     email TEXT UNIQUE,
+    email_verified INTEGER NOT NULL DEFAULT 0 CHECK (email_verified IN (0, 1)),
     phone TEXT,
     role TEXT,
     status TEXT DEFAULT 'lead',
@@ -49,3 +50,15 @@ db.exec(`
     created_at TEXT DEFAULT (datetime('now'))
   );
 `);
+
+db.exec('BEGIN IMMEDIATE');
+try {
+  const columns = db.prepare('PRAGMA table_info(contacts)').all();
+  if (!columns.some((column) => column.name === 'email_verified')) {
+    db.exec('ALTER TABLE contacts ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0 CHECK (email_verified IN (0, 1))');
+  }
+  db.exec('COMMIT');
+} catch (error) {
+  db.exec('ROLLBACK');
+  throw error;
+}

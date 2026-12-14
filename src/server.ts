@@ -1,10 +1,28 @@
 import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { fileURLToPath } from "node:url";
+import { ZodError } from "zod";
 import { crmService } from "./service.ts";
 import { createCrmMcpServer } from "./mcp.ts";
 
 const app = new Hono();
+
+app.onError((error, c) => {
+  if (error instanceof ZodError) {
+    return c.json({ error: error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ") }, 400);
+  }
+  if (error.message.includes("UNIQUE constraint failed: contacts.email")) {
+    return c.json({ error: "A contact with that email already exists." }, 409);
+  }
+  console.error(error);
+  return c.json({ error: "An unexpected error occurred." }, 500);
+});
+
+const publicRoot = fileURLToPath(new URL("../public/", import.meta.url));
+app.get("/", serveStatic({ root: publicRoot, path: "index.html" }));
+app.get("/app.js", serveStatic({ root: publicRoot, path: "app.js" }));
+app.get("/styles.css", serveStatic({ root: publicRoot, path: "styles.css" }));
 
 // --- REST API ---
 app.get("/api/contacts", (c) => {
@@ -20,6 +38,16 @@ app.get("/api/contacts/:id", (c) => {
 app.post("/api/contacts", async (c) => {
   const body = await c.req.json();
   return c.json(crmService.upsertContact(body), 201);
+});
+
+app.put("/api/contacts/:id", async (c) => {
+  const contact = crmService.updateContact(Number(c.req.param("id")), await c.req.json());
+  return contact ? c.json(contact) : c.json({ error: "Not found" }, 404);
+});
+
+app.patch("/api/companies/:id/sector", async (c) => {
+  const company = crmService.updateCompanySector(Number(c.req.param("id")), await c.req.json());
+  return company ? c.json(company) : c.json({ error: "Not found" }, 404);
 });
 
 app.get("/api/deals", (c) => c.json(crmService.listOpenDeals()));

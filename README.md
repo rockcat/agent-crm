@@ -6,8 +6,11 @@
 docker compose up -d --build
 ```
 
-The REST API is available at `http://localhost:3873/api/contacts` and MCP at
+The UI is available at `http://localhost:3873/`, the REST API at
+`http://localhost:3873/api/contacts`, and MCP at
 `http://localhost:3873/mcp`. The port is published on localhost only.
+There is no authentication: anyone who can reach the server can read and
+change CRM data. Only expose it to trusted users and networks.
 
 SQLite stores its database and WAL files in the host's `data` directory.
 They survive container restarts, rebuilds, and removal. Back up this directory
@@ -29,5 +32,19 @@ Contact upserts match existing contacts by email. A new contact defaults to
 `lead`; omitting status on an update preserves its current status. Company
 names are matched exactly and existing matches are reused. Existing duplicate
 company records are not automatically merged.
+
+Email verification is a manually maintained flag, not an email verification
+service. Existing contacts start unverified, and changing or clearing an email
+resets the flag. When editing a contact, save a changed address before marking
+it verified. An already verified address can be marked when creating a contact.
+The API accepts `email_verified` as a boolean and returns SQLite's `0` or `1`.
+
+Company sector is shared by all contacts linked to that company. The UI edits
+it separately from contacts; the REST endpoint is `PATCH
+/api/companies/:id/sector` with `{"sector":"Technology"}` (or `null` to
+clear it). It uses the existing company `industry` database column.
+`GET /api/deals` returns deals in the new, qualified, and proposal stages.
+On startup, existing databases are updated to add the verification flag; back
+up the database directory before upgrading.
 
 Run the regression tests with `npm test`.
