@@ -1,0 +1,20 @@
+{
+  "name": "minimal-agent-crm",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.ts",
+    "mcp:stdio": "node src/stdio.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.14.0",
+    "@modelcontextprotocol/hono": "^2.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.3.1",
+    "hono": "^4.7.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  }
+}
