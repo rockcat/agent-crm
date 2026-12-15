@@ -53,6 +53,7 @@ async function loadContacts() {
     const contacts = await request(`/api/contacts?q=${encodeURIComponent($('#search').value.trim())}`);
     if (version !== searchVersion) return;
     $('#contact-count').textContent = `${contacts.length} ${contacts.length === 1 ? 'contact' : 'contacts'}${contacts.length === 50 ? ' (first 50)' : ''}`;
+    const scrollTop = contactsList.scrollTop;
     contactsList.replaceChildren();
     if (!contacts.length) {
       contactsList.append(element('p', 'empty-list', 'No contacts found.'));
@@ -68,6 +69,7 @@ async function loadContacts() {
       row.addEventListener('click', () => selectContact(contact.id));
       contactsList.append(row);
     }
+    contactsList.scrollTop = scrollTop;
   } catch (error) {
     if (version === searchVersion) {
       $('#contact-count').textContent = 'Could not load contacts';
@@ -77,6 +79,7 @@ async function loadContacts() {
 }
 
 async function selectContact(id) {
+  if (selectedId !== id) document.querySelector('.detail-panel').scrollTop = 0;
   selectedId = id;
   currentContact = null;
   const version = ++detailVersion;

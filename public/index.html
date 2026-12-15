@@ -24,10 +24,10 @@
       <section class="card contacts-panel" aria-label="Contacts">
         <div class="panel-heading"><div><h2>All contacts</h2><p id="contact-count">Loading contacts...</p></div><span class="panel-icon" aria-hidden="true">&#9673;</span></div>
         <div class="search-wrap"><label class="sr-only" for="search">Search contacts</label><span aria-hidden="true">&#9906;</span><input id="search" type="search" placeholder="Search name, email or company"></div>
-        <div id="contacts" class="contact-list"></div>
+        <div id="contacts" class="contact-list" role="region" aria-label="Contact list" tabindex="0"></div>
       </section>
 
-      <section class="card detail-panel" aria-label="Contact details">
+      <section class="card detail-panel" aria-label="Contact details" tabindex="0">
         <div id="empty-detail" class="empty-detail"><div class="empty-icon" aria-hidden="true">&#9675;</div><h2>Select a contact</h2><p>Choose someone from the list to see their details, deals, and activity.</p></div>
         <div id="detail" hidden>
           <div class="detail-heading">
