@@ -40,6 +40,8 @@ export const CompanySectorInput = z.object({
   sector: z.string().trim().min(1).nullable(),
 });
 
+export const ContactSort = z.enum(['newest', 'surname', 'surname_desc', 'activity', 'activity_oldest']);
+
 function validateVerification(email: string | null | undefined, verified: boolean | undefined) {
   if (verified && !email) {
     throw new z.ZodError([{ code: 'custom', path: ['email_verified'], message: 'An email address is required to mark it verified.' }]);
@@ -57,9 +59,11 @@ function findOrCreateCompany(name: string | null | undefined) {
 }
 
 export const crmService = {
-  searchContacts(query?: string, status?: string) {
+  searchContacts(query?: string, status?: string, sort: z.infer<typeof ContactSort> = 'newest') {
+    const order = ContactSort.parse(sort);
+    const lastActivity = `(SELECT MAX(i.created_at) FROM interactions i WHERE i.contact_id = c.id)`;
     let sql = `
-      SELECT c.*, co.name AS company_name 
+      SELECT c.*, co.name AS company_name, ${lastActivity} AS last_activity
       FROM contacts c 
       LEFT JOIN companies co ON c.company_id = co.id 
       WHERE 1=1
@@ -75,7 +79,14 @@ export const crmService = {
       sql += ` AND c.status = ?`;
       params.push(status);
     }
-    sql += ` ORDER BY c.created_at DESC LIMIT 50`;
+    const orders = {
+      newest: 'c.created_at DESC',
+      surname: 'contact_surname(c.name) COLLATE NOCASE ASC, c.name COLLATE NOCASE ASC',
+      surname_desc: 'contact_surname(c.name) COLLATE NOCASE DESC, c.name COLLATE NOCASE ASC',
+      activity: 'last_activity IS NULL, last_activity DESC, c.name COLLATE NOCASE ASC',
+      activity_oldest: 'last_activity IS NULL, last_activity ASC, c.name COLLATE NOCASE ASC',
+    };
+    sql += ` ORDER BY ${orders[order]}, c.id ASC LIMIT 50`;
     return db.prepare(sql).all(...params);
   },
 

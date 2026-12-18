@@ -3,7 +3,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { fileURLToPath } from "node:url";
 import { ZodError } from "zod";
-import { crmService } from "./service.ts";
+import { crmService, ContactInput, ContactSort } from "./service.ts";
 import { createCrmMcpServer } from "./mcp.ts";
 
 const app = new Hono();
@@ -27,7 +27,9 @@ app.get("/styles.css", serveStatic({ root: publicRoot, path: "styles.css" }));
 // --- REST API ---
 app.get("/api/contacts", (c) => {
   const q = c.req.query("q") ?? "";
-  return c.json(crmService.searchContacts(q));
+  const status = c.req.query("status");
+  const sort = c.req.query("sort");
+  return c.json(crmService.searchContacts(q, status === undefined ? undefined : ContactInput.shape.status.parse(status), sort === undefined ? undefined : ContactSort.parse(sort)));
 });
 
 app.get("/api/contacts/:id", (c) => {

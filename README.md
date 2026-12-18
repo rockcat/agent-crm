@@ -33,6 +33,11 @@ Contact upserts match existing contacts by email. A new contact defaults to
 names are matched exactly and existing matches are reused. Existing duplicate
 company records are not automatically merged.
 
+The contact list can be filtered by status and sorted by surname or last
+activity. Surname sorting uses the final word of the name; last activity is the
+most recent logged interaction, with contacts without activity listed last.
+Search, status filtering and sorting are applied before the 50-contact limit.
+
 Email verification is a manually maintained flag, not an email verification
 service. Existing contacts start unverified, and changing or clearing an email
 resets the flag. When editing a contact, save a changed address before marking

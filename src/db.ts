@@ -4,6 +4,10 @@ import path from 'node:path';
 const dbPath = process.env.CRM_DB_PATH || path.resolve(process.cwd(), 'crm.db');
 export const db = new DatabaseSync(dbPath);
 
+db.function('contact_surname', { deterministic: true }, (name) =>
+  typeof name === 'string' ? name.trim().split(/\s+/).at(-1) ?? '' : ''
+);
+
 db.exec(`
   PRAGMA journal_mode = WAL;
   PRAGMA foreign_keys = ON;
@@ -49,6 +53,8 @@ db.exec(`
     due_date TEXT,
     created_at TEXT DEFAULT (datetime('now'))
   );
+
+  CREATE INDEX IF NOT EXISTS interactions_contact_created_at ON interactions (contact_id, created_at);
 `);
 
 db.exec('BEGIN IMMEDIATE');

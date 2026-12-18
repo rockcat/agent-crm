@@ -50,7 +50,9 @@ function badge(value) {
 async function loadContacts() {
   const version = ++searchVersion;
   try {
-    const contacts = await request(`/api/contacts?q=${encodeURIComponent($('#search').value.trim())}`);
+    const params = new URLSearchParams({ q: $('#search').value.trim(), sort: $('#contact-sort').value });
+    if ($('#contact-status').value) params.set('status', $('#contact-status').value);
+    const contacts = await request(`/api/contacts?${params}`);
     if (version !== searchVersion) return;
     $('#contact-count').textContent = `${contacts.length} ${contacts.length === 1 ? 'contact' : 'contacts'}${contacts.length === 50 ? ' (first 50)' : ''}`;
     const scrollTop = contactsList.scrollTop;
@@ -65,6 +67,9 @@ async function loadContacts() {
       row.setAttribute('aria-pressed', String(contact.id === selectedId));
       const main = element('span', 'contact-main');
       main.append(element('strong', '', contact.name), element('span', '', contact.company_name || contact.email || 'No company or email'));
+      if ($('#contact-sort').value.startsWith('activity')) {
+        main.append(element('span', 'contact-activity', contact.last_activity ? `Last activity: ${contact.last_activity} UTC` : 'No activity'));
+      }
       row.append(element('span', 'avatar', initials(contact.name)), main, badge(contact.status));
       row.addEventListener('click', () => selectContact(contact.id));
       contactsList.append(row);
@@ -307,8 +312,18 @@ document.querySelectorAll('[data-close]').forEach((button) => {
 
 let searchTimer;
 $('#search').addEventListener('input', () => {
+  searchVersion++;
   clearTimeout(searchTimer);
+  contactsList.scrollTop = 0;
   searchTimer = setTimeout(loadContacts, 200);
 });
+
+for (const selector of ['#contact-sort', '#contact-status']) {
+  $(selector).addEventListener('change', () => {
+    clearTimeout(searchTimer);
+    contactsList.scrollTop = 0;
+    loadContacts();
+  });
+}
 
 loadContacts();

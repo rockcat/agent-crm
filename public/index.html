@@ -24,6 +24,10 @@
       <section class="card contacts-panel" aria-label="Contacts">
         <div class="panel-heading"><div><h2>All contacts</h2><p id="contact-count">Loading contacts...</p></div><span class="panel-icon" aria-hidden="true">&#9673;</span></div>
         <div class="search-wrap"><label class="sr-only" for="search">Search contacts</label><span aria-hidden="true">&#9906;</span><input id="search" type="search" placeholder="Search name, email or company"></div>
+        <div class="contact-filters">
+          <label for="contact-sort"><span class="sr-only">Sort contacts</span><select id="contact-sort"><option value="newest">Recently added</option><option value="surname">Surname A–Z</option><option value="surname_desc">Surname Z–A</option><option value="activity">Last activity: newest</option><option value="activity_oldest">Last activity: oldest</option></select></label>
+          <label for="contact-status"><span class="sr-only">Filter by status</span><select id="contact-status"><option value="">All statuses</option><option value="lead">Lead</option><option value="active">Active</option><option value="churned">Churned</option></select></label>
+        </div>
         <div id="contacts" class="contact-list" role="region" aria-label="Contact list" tabindex="0"></div>
       </section>
 

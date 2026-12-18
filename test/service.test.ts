@@ -102,3 +102,44 @@ test('company sector is shared and can be cleared', () => {
   assert.equal(crmService.getContactContext(Number(alice?.id))?.contact.company_sector, null);
   assert.equal(crmService.updateCompanySector(99999, { sector: 'Other' }), null);
 });
+
+test('surname sorting and status filtering apply before the 50-contact limit', () => {
+  for (let i = 0; i < 55; i++) {
+    crmService.upsertContact({ name: `Person Zebra${String(i).padStart(2, '0')}`, status: 'lead' });
+  }
+  crmService.upsertContact({ name: '  Zoey   Adams  ', status: 'active' });
+  crmService.upsertContact({ name: 'Alice Adams', status: 'active' });
+  crmService.upsertContact({ name: 'Madonna', status: 'churned' });
+
+  const sorted = crmService.searchContacts('', undefined, 'surname');
+  assert.equal(sorted.length, 50);
+  assert.deepEqual(sorted.slice(0, 3).map((contact) => contact.name), ['  Zoey   Adams  ', 'Alice Adams', 'Madonna']);
+  assert.deepEqual(crmService.searchContacts('', 'active', 'surname_desc').map((contact) => contact.name), ['  Zoey   Adams  ', 'Alice Adams']);
+  assert.deepEqual(crmService.searchContacts('Zoey', 'active', 'surname').map((contact) => contact.name), ['  Zoey   Adams  ']);
+  assert.equal(crmService.searchContacts('Zoey', 'lead', 'surname').length, 0);
+});
+
+test('activity sorting uses latest interaction and puts contacts without activity last', () => {
+  const alice = crmService.upsertContact({ name: 'Alice' });
+  const bob = crmService.upsertContact({ name: 'Bob' });
+  crmService.upsertContact({ name: 'Carol' });
+  const insert = db.prepare(`INSERT INTO interactions (contact_id, type, summary, created_at) VALUES (?, 'note', 'test', ?)`);
+  insert.run(alice?.id ?? 0, '2026-01-01 10:00:00');
+  insert.run(alice?.id ?? 0, '2026-01-03 10:00:00');
+  insert.run(bob?.id ?? 0, '2026-01-02 10:00:00');
+
+  const newest = crmService.searchContacts('', undefined, 'activity');
+  assert.deepEqual(newest.map((contact) => contact.name), ['Alice', 'Bob', 'Carol']);
+  assert.equal(newest[0].last_activity, '2026-01-03 10:00:00');
+  assert.equal(newest[2].last_activity, null);
+  assert.deepEqual(crmService.searchContacts('', undefined, 'activity_oldest').map((contact) => contact.name), ['Bob', 'Alice', 'Carol']);
+});
+
+test('activity sort finds recently active contacts beyond the default 50 results', () => {
+  for (let i = 0; i < 55; i++) crmService.upsertContact({ name: `Contact ${i}` });
+  const recent = crmService.upsertContact({ name: 'Recently active' });
+  crmService.logInteraction({ contact_id: Number(recent?.id), type: 'call', summary: 'Follow up' });
+  const results = crmService.searchContacts('', undefined, 'activity');
+  assert.equal(results.length, 50);
+  assert.equal(results[0].name, 'Recently active');
+});
