@@ -9,6 +9,7 @@ db.function('contact_surname', { deterministic: true }, (name) =>
 );
 
 db.exec(`
+  PRAGMA busy_timeout = 5000;
   PRAGMA journal_mode = WAL;
   PRAGMA foreign_keys = ON;
 

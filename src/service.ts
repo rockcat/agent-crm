@@ -129,7 +129,9 @@ export const crmService = {
     const data = ContactUpdateInput.parse(raw);
     validateVerification(data.email, data.email_verified);
 
-    db.exec('BEGIN');
+    // Take the write lock up front: busy_timeout cannot rescue a read that is
+    // upgraded to a write after another process has committed.
+    db.exec('BEGIN IMMEDIATE');
     try {
       const current = db.prepare('SELECT email, email_verified FROM contacts WHERE id = ?').get(contactId);
       if (!current) {
