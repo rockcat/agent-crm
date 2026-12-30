@@ -1,10 +1,10 @@
-import { $, badge, element, formValues, initials, openDialog, request, showNotice, submitForm } from './ui.js';
+import { $, badge, element, formValues, infoItem, initials, listRow, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
+import { openCompany } from './navigation.js';
 
 const contactsList = $('#contacts');
 const detail = $('#detail');
 const contactDialog = $('#contact-dialog');
 const contactForm = $('#contact-form');
-const sectorForm = $('#sector-form');
 const dealForm = $('#deal-form');
 const interactionForm = $('#interaction-form');
 let selectedId = null;
@@ -13,7 +13,7 @@ let searchVersion = 0;
 let detailVersion = 0;
 let rememberedVerification = false;
 
-export async function loadContacts() {
+async function loadContacts() {
   const version = ++searchVersion;
   try {
     const params = new URLSearchParams({ q: $('#search').value.trim(), sort: $('#contact-sort').value });
@@ -28,17 +28,15 @@ export async function loadContacts() {
       return;
     }
     for (const contact of contacts) {
-      const row = element('button', `contact-row${contact.id === selectedId ? ' selected' : ''}`);
-      row.type = 'button';
-      row.setAttribute('aria-pressed', String(contact.id === selectedId));
-      const main = element('span', 'contact-main');
-      main.append(element('strong', '', contact.name), element('span', '', contact.company_name || contact.email || 'No company or email'));
-      if ($('#contact-sort').value.startsWith('activity')) {
-        main.append(element('span', 'contact-activity', contact.last_activity ? `Last activity: ${contact.last_activity} UTC` : 'No activity'));
-      }
-      row.append(element('span', 'avatar', initials(contact.name)), main, badge(contact.status));
-      row.addEventListener('click', () => selectContact(contact.id));
-      contactsList.append(row);
+      const activity = contact.last_activity ? `Last activity: ${contact.last_activity} UTC` : 'No activity';
+      contactsList.append(listRow({
+        title: contact.name,
+        subtitle: contact.company_name || contact.email || 'No company or email',
+        extra: $('#contact-sort').value.startsWith('activity') ? activity : undefined,
+        trailing: badge(contact.status),
+        selected: contact.id === selectedId,
+        onClick: () => selectContact(contact.id),
+      }));
     }
     contactsList.scrollTop = scrollTop;
   } catch (error) {
@@ -50,7 +48,7 @@ export async function loadContacts() {
 }
 
 async function selectContact(id) {
-  if (selectedId !== id) document.querySelector('.detail-panel').scrollTop = 0;
+  if (selectedId !== id) detail.parentElement.scrollTop = 0;
   selectedId = id;
   currentContact = null;
   const version = ++detailVersion;
@@ -74,29 +72,28 @@ async function selectContact(id) {
   }
 }
 
+function companyLink(contact) {
+  if (!contact.company_id) return null;
+  const link = element('button', 'link-button', contact.company_name);
+  link.type = 'button';
+  link.addEventListener('click', () => openCompany(contact.company_id));
+  return link;
+}
+
 function renderDetail({ contact, deals, interactions }) {
   $('#detail-avatar').textContent = initials(contact.name);
   $('#detail-name').textContent = contact.name;
   $('#detail-subtitle').textContent = [contact.role, contact.company_name].filter(Boolean).join(' at ') || 'No role or company added';
-  const info = $('#contact-info');
-  info.replaceChildren();
-  for (const [label, value] of [['Email', contact.email], ['Email verification', contact.email_verified ? 'Verified' : 'Not verified'], ['Phone', contact.phone], ['Company', contact.company_name], ['Sector', contact.company_sector], ['Status', contact.status]]) {
-    const item = element('div');
-    item.append(element('span', 'info-label', label));
-    item.append(label === 'Status' ? badge(value) : element('span', 'info-value', value || 'Not added'));
-    if (label === 'Sector' && contact.company_id) {
-      const edit = element('button', 'sector-edit', 'Edit sector');
-      edit.type = 'button';
-      edit.addEventListener('click', () => {
-        openDialog($('#sector-dialog'), sectorForm);
-        sectorForm.dataset.companyId = contact.company_id;
-        sectorForm.elements.sector.value = contact.company_sector || '';
-        $('#sector-hint').textContent = contact.company_name;
-      });
-      item.append(edit);
-    }
-    info.append(item);
-  }
+  $('#contact-info').replaceChildren(
+    infoItem('Email', contact.email),
+    infoItem('Email verification', contact.email_verified ? 'Verified' : 'Not verified'),
+    infoItem('Phone', contact.phone),
+    infoItem('Status', badge(contact.status)),
+    infoItem('Company', companyLink(contact)),
+    infoItem('Website', websiteLink(contact.company_website)),
+    infoItem('Address', contact.company_address),
+    infoItem('Sector', contact.company_sector),
+  );
 
   $('#deal-count').textContent = `(${deals.length})`;
   const dealList = $('#deals');
@@ -186,6 +183,24 @@ $('#edit-contact').addEventListener('click', () => {
   syncVerificationInput();
 });
 
+async function suggestCompanies() {
+  const input = contactForm.elements.company_name;
+  const query = input.value.trim();
+  try {
+    const companies = await request(`api/companies?${new URLSearchParams({ q: query })}`);
+    if (query !== input.value.trim()) return;
+    $('#company-options').replaceChildren(...companies.map(({ name }) => {
+      const option = element('option');
+      option.value = name;
+      return option;
+    }));
+  } catch {
+    // Suggestions are optional; saving reports any real problem.
+  }
+}
+
+for (const type of ['focus', 'input']) contactForm.elements.company_name.addEventListener(type, suggestCompanies);
+
 contactForm.elements.email.addEventListener('input', syncVerificationInput);
 
 contactForm.addEventListener('submit', (event) => {
@@ -202,19 +217,6 @@ contactForm.addEventListener('submit', (event) => {
     contactDialog.close();
     showNotice('Contact saved.');
     await selectContact(saved.id);
-  });
-});
-
-sectorForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  submitForm(sectorForm, async () => {
-    const companyId = sectorForm.dataset.companyId;
-    const contactId = selectedId;
-    const { sector } = formValues(sectorForm);
-    await request(`api/companies/${companyId}/sector`, { method: 'PATCH', body: JSON.stringify({ sector: sector || null }) });
-    $('#sector-dialog').close();
-    showNotice('Company sector saved.');
-    if (selectedId === contactId) await selectContact(contactId);
   });
 });
 
@@ -261,4 +263,9 @@ for (const selector of ['#contact-sort', '#contact-status']) {
     contactsList.scrollTop = 0;
     loadContacts();
   });
+}
+
+/** Reloads the view, optionally switching to another contact. */
+export function showContacts(id = selectedId) {
+  return id ? selectContact(id) : loadContacts();
 }

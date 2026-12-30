@@ -35,6 +35,43 @@ export function badge(value) {
   return element('span', `badge ${value || ''}`, value || 'Unknown');
 }
 
+export function emptyMessage(text) {
+  return element('p', 'empty-list', text);
+}
+
+export function contactCount(count) {
+  return `${count} ${count === 1 ? 'contact' : 'contacts'}`;
+}
+
+/** A clickable row with an avatar; selected is left out for rows that open another view. */
+export function listRow({ title, subtitle, extra, trailing, selected, onClick }) {
+  const row = element('button', `contact-row${selected ? ' selected' : ''}`);
+  row.type = 'button';
+  if (selected !== undefined) row.setAttribute('aria-pressed', String(selected));
+  const main = element('span', 'contact-main');
+  main.append(element('strong', '', title), element('span', '', subtitle));
+  if (extra) main.append(element('span', 'contact-activity', extra));
+  row.append(element('span', 'avatar', initials(title)), main, trailing);
+  row.addEventListener('click', onClick);
+  return row;
+}
+
+/** A labelled detail; value may be text or a node. */
+export function infoItem(label, value) {
+  const item = element('div');
+  item.append(element('span', 'info-label', label), value instanceof Node ? value : element('span', 'info-value', value || 'Not added'));
+  return item;
+}
+
+export function websiteLink(website) {
+  if (!website) return null;
+  const link = element('a', 'info-value', website.replace(/^https?:\/\//i, ''));
+  link.href = website;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+
 export function openDialog(dialog, form) {
   form.reset();
   form.querySelector('.form-error').hidden = true;

@@ -10,16 +10,17 @@
 <body>
   <header class="topbar">
     <div class="brand"><span class="brand-mark">C</span><span>CRM <small>WORKSPACE</small></span></div>
-    <span class="topbar-label">Your relationships, in one place</span>
+    <nav class="tabs" aria-label="Main"><button type="button" data-view="contacts">Contacts</button><button type="button" data-view="companies">Companies</button></nav>
   </header>
 
   <main class="workspace">
+    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+    <div class="view" id="contacts-view">
     <section class="page-heading">
       <div><p class="eyebrow">YOUR WORKSPACE</p><h1>Contacts</h1><p>Keep track of people, conversations, and opportunities.</p></div>
       <button class="button primary" id="new-contact" type="button"><span aria-hidden="true">+</span> New contact</button>
     </section>
 
-    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
     <div class="layout">
       <section class="card contacts-panel" aria-label="Contacts">
         <div class="panel-heading"><div><h2>All contacts</h2><p id="contact-count">Loading contacts...</p></div><span class="panel-icon" aria-hidden="true">&#9673;</span></div>
@@ -35,7 +36,7 @@
         <div id="empty-detail" class="empty-detail"><div class="empty-icon" aria-hidden="true">&#9675;</div><h2>Select a contact</h2><p>Choose someone from the list to see their details, deals, and activity.</p></div>
         <div id="detail" hidden>
           <div class="detail-heading">
-            <div class="profile-heading"><div id="detail-avatar" class="avatar large"></div><div><p class="eyebrow">CONTACT PROFILE</p><h2 id="detail-name"></h2><p id="detail-subtitle"></p></div></div>
+            <div class="profile-heading"><div id="detail-avatar" class="avatar large"></div><div><p class="eyebrow">CONTACT PROFILE</p><h2 id="detail-name"></h2><p id="detail-subtitle" class="detail-subtitle"></p></div></div>
             <button type="button" class="button secondary" id="edit-contact">Edit contact</button>
           </div>
           <div id="contact-info" class="contact-info"></div>
@@ -50,6 +51,39 @@
         </div>
       </section>
     </div>
+    </div>
+
+    <div class="view" id="companies-view" hidden>
+      <section class="page-heading">
+        <div><p class="eyebrow">YOUR WORKSPACE</p><h1>Companies</h1><p>The organisations your contacts belong to.</p></div>
+        <button class="button primary" id="new-company" type="button"><span aria-hidden="true">+</span> New company</button>
+      </section>
+      <div class="layout">
+        <section class="card contacts-panel" aria-label="Companies">
+          <div class="panel-heading"><div><h2>All companies</h2><p id="company-count">Loading companies...</p></div></div>
+          <div class="search-wrap"><label class="sr-only" for="company-search">Search companies</label><span aria-hidden="true">&#9906;</span><input id="company-search" type="search" placeholder="Search name, website, address or sector"></div>
+          <div id="companies" class="contact-list" role="region" aria-label="Company list" tabindex="0"></div>
+        </section>
+        <section class="card detail-panel" aria-label="Company details" tabindex="0">
+          <div id="company-empty" class="empty-detail"><div class="empty-icon" aria-hidden="true">&#9675;</div><h2>Select a company</h2><p>Choose one from the list to see its details, contacts, and deals.</p></div>
+          <div id="company-detail" hidden>
+            <div class="detail-heading">
+              <div class="profile-heading"><div id="company-avatar" class="avatar large"></div><div><p class="eyebrow">COMPANY PROFILE</p><h2 id="company-name"></h2><p id="company-subtitle" class="detail-subtitle"></p></div></div>
+              <button type="button" class="button secondary" id="edit-company">Edit company</button>
+            </div>
+            <div id="company-info" class="contact-info company-info"></div>
+            <div class="detail-section">
+              <div class="section-heading"><div><p class="eyebrow">PEOPLE</p><h3>Contacts <span id="company-contact-count" class="count"></span></h3></div></div>
+              <div id="company-contacts"></div>
+            </div>
+            <div class="detail-section">
+              <div class="section-heading"><div><p class="eyebrow">PIPELINE</p><h3>Deals <span id="company-deal-count" class="count"></span></h3></div></div>
+              <div id="company-deals"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
 
   <dialog id="contact-dialog">
@@ -60,21 +94,22 @@
       <label class="checkbox-label"><input name="email_verified" type="checkbox"> Email verified</label>
       <p class="form-hint verification-hint">Mark this manually. Changing the email clears verification; save the new address before verifying it.</p>
       <div class="form-grid"><label>Phone <input name="phone" type="tel" autocomplete="tel"></label><label>Role <input name="role"></label></div>
-      <div class="form-grid"><label>Company <input name="company_name" autocomplete="organization"></label><label>Status <select name="status"><option value="">Default</option><option value="lead">Lead</option><option value="active">Active</option><option value="churned">Churned</option></select></label></div>
+      <div class="form-grid"><label>Company <input name="company_name" list="company-options" autocomplete="off"><datalist id="company-options"></datalist></label><label>Status <select name="status"><option value="">Default</option><option value="lead">Lead</option><option value="active">Active</option><option value="churned">Churned</option></select></label></div>
       <p class="form-hint" id="contact-form-hint">An existing email updates the matching contact. Default status keeps its current status or sets a new contact to lead.</p>
       <p class="form-error" role="alert" hidden></p>
       <div class="form-actions"><button type="button" class="button secondary" data-close="contact-dialog">Cancel</button><button type="submit" class="button primary">Save contact</button></div>
     </form>
   </dialog>
 
-  <dialog id="sector-dialog">
-    <form id="sector-form">
-      <div class="dialog-heading"><div><p class="eyebrow">COMPANY</p><h2>Edit sector</h2></div><button type="button" class="close" data-close="sector-dialog" aria-label="Close">&times;</button></div>
-      <p class="form-hint" id="sector-hint"></p>
+  <dialog id="company-dialog">
+    <form id="company-form">
+      <div class="dialog-heading"><div><p class="eyebrow">COMPANY DETAILS</p><h2 id="company-form-title">New company</h2></div><button type="button" class="close" data-close="company-dialog" aria-label="Close">&times;</button></div>
+      <label>Name <input name="name" required maxlength="200"></label>
+      <label>Website <input name="website" inputmode="url" placeholder="example.com"></label>
+      <label>Address <textarea name="address" rows="3"></textarea></label>
       <label>Sector <input name="sector" maxlength="200"></label>
-      <p class="form-hint">This updates the company for all linked contacts. Leave blank to clear it.</p>
       <p class="form-error" role="alert" hidden></p>
-      <div class="form-actions"><button type="button" class="button secondary" data-close="sector-dialog">Cancel</button><button type="submit" class="button primary">Save sector</button></div>
+      <div class="form-actions"><button type="button" class="button secondary" data-close="company-dialog">Cancel</button><button type="submit" class="button primary">Save company</button></div>
     </form>
   </dialog>
 

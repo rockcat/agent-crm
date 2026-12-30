@@ -1,3 +1,7 @@
-import { loadContacts } from './contacts.js';
+import { showCompanies } from './companies.js';
+import { showContacts } from './contacts.js';
+import { openView, registerView } from './navigation.js';
 
-loadContacts();
+registerView('contacts', showContacts);
+registerView('companies', showCompanies);
+openView('contacts');
