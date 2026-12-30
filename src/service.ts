@@ -82,6 +82,13 @@ export const crmService = {
     return db.prepare(sql).all(...params);
   },
 
+  /** Totals for the whole database, unlike the searches, which return at most 50 rows. */
+  getCounts() {
+    return db.prepare(`
+      SELECT (SELECT COUNT(*) FROM contacts) AS contacts, (SELECT COUNT(*) FROM companies) AS companies
+    `).get();
+  },
+
   getContactContext(contactId: number) {
     const contact = db
       .prepare(`SELECT c.*, co.name AS company_name, co.industry AS company_sector, co.website AS company_website, co.address AS company_address FROM contacts c LEFT JOIN companies co ON c.company_id = co.id WHERE c.id = ?`)

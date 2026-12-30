@@ -1,4 +1,4 @@
-import { $ } from './ui.js';
+import { $, request } from './ui.js';
 
 const views = new Map();
 
@@ -16,6 +16,18 @@ export function openView(name, id) {
   }
   $('#notice').hidden = true;
   return views.get(name)(id);
+}
+
+/** Updates the totals on the tabs. They are only a hint, so a failure leaves the old ones in place. */
+export async function refreshCounts() {
+  try {
+    const counts = await request('api/counts');
+    for (const node of document.querySelectorAll('[data-count]')) {
+      node.textContent = counts[node.dataset.count].toLocaleString();
+    }
+  } catch {
+    // The list request that runs alongside reports any connection problem.
+  }
 }
 
 export const openContact = (id) => openView('contacts', id);

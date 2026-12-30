@@ -1,5 +1,5 @@
 import { $, badge, confirmDelete, contactCount, element, emptyMessage, formValues, infoItem, initials, listRow, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
-import { openContact } from './navigation.js';
+import { openContact, refreshCounts } from './navigation.js';
 import { statusBadge } from './statuses.js';
 
 const list = $('#companies');
@@ -13,6 +13,7 @@ let searchVersion = 0;
 let detailVersion = 0;
 
 async function loadCompanies() {
+  refreshCounts();
   const version = ++searchVersion;
   try {
     const companies = await request(`api/companies?${new URLSearchParams({ q: $('#company-search').value.trim() })}`);

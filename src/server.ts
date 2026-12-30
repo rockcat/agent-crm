@@ -79,6 +79,8 @@ app.patch("/api/companies/:id/sector", async (c) => {
   return company ? c.json(company) : c.json({ error: "Not found" }, 404);
 });
 
+app.get("/api/counts", (c) => c.json(crmService.getCounts()));
+
 app.get("/api/statuses", (c) => c.json(crmService.listStatuses()));
 
 app.post("/api/statuses", async (c) => c.json(crmService.createStatus(await c.req.json()), 201));

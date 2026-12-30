@@ -1,5 +1,5 @@
 import { $, badge, confirmDelete, element, formValues, infoItem, initials, listRow, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
-import { openCompany } from './navigation.js';
+import { openCompany, refreshCounts } from './navigation.js';
 import { defaultStatusName, loadStatuses, onStatusesChanged, statusBadge } from './statuses.js';
 
 const contactsList = $('#contacts');
@@ -15,6 +15,7 @@ let detailVersion = 0;
 let rememberedVerification = false;
 
 async function loadContacts() {
+  refreshCounts();
   const version = ++searchVersion;
   try {
     const params = new URLSearchParams({ q: $('#search').value.trim(), sort: $('#contact-sort').value });
