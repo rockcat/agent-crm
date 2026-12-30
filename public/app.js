@@ -52,7 +52,7 @@ async function loadContacts() {
   try {
     const params = new URLSearchParams({ q: $('#search').value.trim(), sort: $('#contact-sort').value });
     if ($('#contact-status').value) params.set('status', $('#contact-status').value);
-    const contacts = await request(`/api/contacts?${params}`);
+    const contacts = await request(`api/contacts?${params}`);
     if (version !== searchVersion) return;
     $('#contact-count').textContent = `${contacts.length} ${contacts.length === 1 ? 'contact' : 'contacts'}${contacts.length === 50 ? ' (first 50)' : ''}`;
     const scrollTop = contactsList.scrollTop;
@@ -94,7 +94,7 @@ async function selectContact(id) {
   $('#empty-detail p').textContent = 'Please wait.';
   loadContacts();
   try {
-    const context = await request(`/api/contacts/${id}`);
+    const context = await request(`api/contacts/${id}`);
     if (version !== detailVersion) return;
     currentContact = context.contact;
     renderDetail(context);
@@ -151,7 +151,7 @@ function renderDetail({ contact, deals, interactions }) {
     stage.addEventListener('change', async () => {
       stage.disabled = true;
       try {
-        await request(`/api/deals/${deal.id}/stage`, { method: 'PATCH', body: JSON.stringify({ stage: stage.value }) });
+        await request(`api/deals/${deal.id}/stage`, { method: 'PATCH', body: JSON.stringify({ stage: stage.value }) });
         showNotice('Deal stage updated.');
         if (selectedId === contact.id) await selectContact(contact.id);
       } catch (error) {
@@ -257,7 +257,7 @@ contactForm.addEventListener('submit', (event) => {
     const payload = id
       ? { ...values, email: values.email || null, phone: values.phone || null, role: values.role || null, company_name: values.company_name || null, email_verified: contactForm.elements.email_verified.checked }
       : { ...Object.fromEntries(Object.entries(values).filter(([, value]) => value !== '')), ...(contactForm.elements.email_verified.checked ? { email_verified: true } : {}) };
-    const saved = await request(id ? `/api/contacts/${id}` : '/api/contacts', { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+    const saved = await request(id ? `api/contacts/${id}` : 'api/contacts', { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
     contactDialog.close();
     showNotice('Contact saved.');
     await selectContact(saved.id);
@@ -270,7 +270,7 @@ sectorForm.addEventListener('submit', (event) => {
     const companyId = sectorForm.dataset.companyId;
     const contactId = selectedId;
     const { sector } = formValues(sectorForm);
-    await request(`/api/companies/${companyId}/sector`, { method: 'PATCH', body: JSON.stringify({ sector: sector || null }) });
+    await request(`api/companies/${companyId}/sector`, { method: 'PATCH', body: JSON.stringify({ sector: sector || null }) });
     $('#sector-dialog').close();
     showNotice('Company sector saved.');
     if (selectedId === contactId) await selectContact(contactId);
@@ -284,7 +284,7 @@ dealForm.addEventListener('submit', (event) => {
     const id = selectedId;
     const values = formValues(dealForm);
     if (!values.title) throw new Error('Deal name is required.');
-    await request('/api/deals', { method: 'POST', body: JSON.stringify({ ...values, value: Number(values.value), contact_id: id }) });
+    await request('api/deals', { method: 'POST', body: JSON.stringify({ ...values, value: Number(values.value), contact_id: id }) });
     $('#deal-dialog').close();
     showNotice('Deal added.');
     if (selectedId === id) await selectContact(id);
@@ -299,7 +299,7 @@ interactionForm.addEventListener('submit', (event) => {
     const values = formValues(interactionForm);
     if (!values.summary) throw new Error('Summary is required.');
     const payload = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ''));
-    await request('/api/interactions', { method: 'POST', body: JSON.stringify({ ...payload, contact_id: id }) });
+    await request('api/interactions', { method: 'POST', body: JSON.stringify({ ...payload, contact_id: id }) });
     $('#interaction-dialog').close();
     showNotice('Activity logged.');
     if (selectedId === id) await selectContact(id);
