@@ -6,6 +6,7 @@ import { ZodError } from "zod";
 import { crmService, ContactInput, ContactSort } from "./service.ts";
 import { createCrmMcpServer } from "./mcp.ts";
 import { formatBaseUrl, readListenConfig } from "./config.ts";
+import { closeDatabaseOnExit } from "./shutdown.ts";
 
 const app = new Hono();
 
@@ -83,6 +84,7 @@ app.all("/mcp", async (c) => {
 })
 
 const { port, hostname } = readListenConfig(process.env);
-serve({ fetch: app.fetch, port, hostname }, (info) => {
+const server = serve({ fetch: app.fetch, port, hostname }, (info) => {
   console.log(`CRM running on ${formatBaseUrl(hostname, info.port)} (REST: /api/*, MCP: /mcp)`);
 });
+closeDatabaseOnExit(server);

@@ -35,6 +35,12 @@ restrict the address, for example `CRM_HOST=127.0.0.1`.
 The UI uses relative URLs, so a reverse proxy can serve it under a path prefix.
 The proxy must strip the prefix and redirect `/crm` to `/crm/`.
 
+`npm start` and `npm run mcp:stdio` can share one database file. On SIGTERM or
+SIGINT, and when the stdio server's stdin closes, the database is closed; the
+last process to close it writes the WAL back into the database file. Windows
+kills a process on SIGTERM without running this, so there stop the web server
+first and then close the stdio server's stdin.
+
 Contact upserts match existing contacts by email. A new contact defaults to
 `lead`; omitting status on an update preserves its current status. Company
 names are matched exactly and existing matches are reused. Existing duplicate
