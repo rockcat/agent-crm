@@ -1,5 +1,6 @@
 import { $, badge, element, formValues, infoItem, initials, listRow, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
 import { openCompany } from './navigation.js';
+import { defaultStatusName, loadStatuses, onStatusesChanged, statusBadge } from './statuses.js';
 
 const contactsList = $('#contacts');
 const detail = $('#detail');
@@ -33,7 +34,7 @@ async function loadContacts() {
         title: contact.name,
         subtitle: contact.company_name || contact.email || 'No company or email',
         extra: $('#contact-sort').value.startsWith('activity') ? activity : undefined,
-        trailing: badge(contact.status),
+        trailing: statusBadge(contact.status),
         selected: contact.id === selectedId,
         onClick: () => selectContact(contact.id),
       }));
@@ -88,7 +89,7 @@ function renderDetail({ contact, deals, interactions }) {
     infoItem('Email', contact.email),
     infoItem('Email verification', contact.email_verified ? 'Verified' : 'Not verified'),
     infoItem('Phone', contact.phone),
-    infoItem('Status', badge(contact.status)),
+    infoItem('Status', statusBadge(contact.status)),
     infoItem('Company', companyLink(contact)),
     infoItem('Website', websiteLink(contact.company_website)),
     infoItem('Address', contact.company_address),
@@ -173,7 +174,7 @@ $('#edit-contact').addEventListener('click', () => {
   $('#contact-form-hint').hidden = true;
   openDialog(contactDialog, contactForm);
   for (const field of ['name', 'email', 'phone', 'role', 'company_name', 'status']) {
-    contactForm.elements[field].value = currentContact[field] || (field === 'status' ? 'lead' : '');
+    contactForm.elements[field].value = currentContact[field] || (field === 'status' ? defaultStatusName() : '');
   }
   contactForm.elements.status.required = true;
   contactForm.dataset.originalEmail = currentContact.email || '';
@@ -265,7 +266,14 @@ for (const selector of ['#contact-sort', '#contact-status']) {
   });
 }
 
+onStatusesChanged(() => (selectedId ? selectContact(selectedId) : loadContacts()));
+
 /** Reloads the view, optionally switching to another contact. */
-export function showContacts(id = selectedId) {
+export async function showContacts(id = selectedId) {
+  try {
+    await loadStatuses();
+  } catch (error) {
+    showNotice(error.message, true);
+  }
   return id ? selectContact(id) : loadContacts();
 }

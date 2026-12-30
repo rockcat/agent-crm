@@ -18,7 +18,7 @@
     <div class="view" id="contacts-view">
     <section class="page-heading">
       <div><p class="eyebrow">YOUR WORKSPACE</p><h1>Contacts</h1><p>Keep track of people, conversations, and opportunities.</p></div>
-      <button class="button primary" id="new-contact" type="button"><span aria-hidden="true">+</span> New contact</button>
+      <div class="heading-actions"><button class="button secondary" id="manage-statuses" type="button">Statuses</button><button class="button primary" id="new-contact" type="button"><span aria-hidden="true">+</span> New contact</button></div>
     </section>
 
     <div class="layout">
@@ -27,7 +27,7 @@
         <div class="search-wrap"><label class="sr-only" for="search">Search contacts</label><span aria-hidden="true">&#9906;</span><input id="search" type="search" placeholder="Search name, email or company"></div>
         <div class="contact-filters">
           <label for="contact-sort"><span class="sr-only">Sort contacts</span><select id="contact-sort"><option value="newest">Recently added</option><option value="surname">Surname A–Z</option><option value="surname_desc">Surname Z–A</option><option value="activity">Last activity: newest</option><option value="activity_oldest">Last activity: oldest</option></select></label>
-          <label for="contact-status"><span class="sr-only">Filter by status</span><select id="contact-status"><option value="">All statuses</option><option value="lead">Lead</option><option value="active">Active</option><option value="churned">Churned</option></select></label>
+          <label for="contact-status"><span class="sr-only">Filter by status</span><select id="contact-status"><option value="">All statuses</option></select></label>
         </div>
         <div id="contacts" class="contact-list" role="region" aria-label="Contact list" tabindex="0"></div>
       </section>
@@ -94,8 +94,8 @@
       <label class="checkbox-label"><input name="email_verified" type="checkbox"> Email verified</label>
       <p class="form-hint verification-hint">Mark this manually. Changing the email clears verification; save the new address before verifying it.</p>
       <div class="form-grid"><label>Phone <input name="phone" type="tel" autocomplete="tel"></label><label>Role <input name="role"></label></div>
-      <div class="form-grid"><label>Company <input name="company_name" list="company-options" autocomplete="off"><datalist id="company-options"></datalist></label><label>Status <select name="status"><option value="">Default</option><option value="lead">Lead</option><option value="active">Active</option><option value="churned">Churned</option></select></label></div>
-      <p class="form-hint" id="contact-form-hint">An existing email updates the matching contact. Default status keeps its current status or sets a new contact to lead.</p>
+      <div class="form-grid"><label>Company <input name="company_name" list="company-options" autocomplete="off"><datalist id="company-options"></datalist></label><label>Status <select name="status"><option value="">Default</option></select></label></div>
+      <p class="form-hint" id="contact-form-hint">An existing email updates the matching contact. Default status keeps its current status or uses the first status for a new contact.</p>
       <p class="form-error" role="alert" hidden></p>
       <div class="form-actions"><button type="button" class="button secondary" data-close="contact-dialog">Cancel</button><button type="submit" class="button primary">Save contact</button></div>
     </form>
@@ -111,6 +111,19 @@
       <p class="form-error" role="alert" hidden></p>
       <div class="form-actions"><button type="button" class="button secondary" data-close="company-dialog">Cancel</button><button type="submit" class="button primary">Save company</button></div>
     </form>
+  </dialog>
+
+  <dialog id="status-dialog">
+    <div class="dialog-body">
+      <div class="dialog-heading"><div><p class="eyebrow">CONTACTS</p><h2>Statuses</h2></div><button type="button" class="close" data-close="status-dialog" aria-label="Close">&times;</button></div>
+      <p class="form-hint">Changes save straight away. Renaming a status updates its contacts, and new contacts get the first one.</p>
+      <div id="status-rows"></div>
+      <p id="status-error" class="form-error" role="alert" hidden></p>
+      <form id="status-form">
+        <div class="status-add"><label>New status <input name="name" required maxlength="50"></label><label>Colour <select name="color"></select></label><button type="submit" class="button primary">Add</button></div>
+        <p class="form-error" role="alert" hidden></p>
+      </form>
+    </div>
   </dialog>
 
   <dialog id="deal-dialog">

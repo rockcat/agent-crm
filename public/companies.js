@@ -1,5 +1,6 @@
 import { $, badge, contactCount, element, emptyMessage, formValues, infoItem, initials, listRow, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
 import { openContact } from './navigation.js';
+import { statusBadge } from './statuses.js';
 
 const list = $('#companies');
 const detail = $('#company-detail');
@@ -84,7 +85,7 @@ function renderDetail({ company, contacts, deals }) {
   $('#company-contacts').replaceChildren(...contacts.map((contact) => listRow({
     title: contact.name,
     subtitle: [contact.role, contact.email].filter(Boolean).join(' · ') || 'No role or email',
-    trailing: badge(contact.status),
+    trailing: statusBadge(contact.status),
     onClick: () => openContact(contact.id),
   })));
   if (!contacts.length) $('#company-contacts').append(emptyMessage('No contacts yet. Set this company on a contact to link them.'));

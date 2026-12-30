@@ -41,8 +41,8 @@ last process to close it writes the WAL back into the database file. Windows
 kills a process on SIGTERM without running this, so there stop the web server
 first and then close the stdio server's stdin.
 
-Contact upserts match existing contacts by email. A new contact defaults to
-`lead`; omitting status on an update preserves its current status. Company
+Contact upserts match existing contacts by email. A new contact gets the first
+configured status; omitting status on an update preserves its current status. Company
 names are matched exactly and existing matches are reused. Existing duplicate
 company records are not automatically merged.
 
@@ -57,12 +57,21 @@ resets the flag. When editing a contact, save a changed address before marking
 it verified. An already verified address can be marked when creating a contact.
 The API accepts `email_verified` as a boolean and returns SQLite's `0` or `1`.
 
-Company sector is shared by all contacts linked to that company. The UI edits
-it separately from contacts; the REST endpoint is `PATCH
-/api/companies/:id/sector` with `{"sector":"Technology"}` (or `null` to
-clear it). It uses the existing company `industry` database column.
+Companies have a name, website, address and sector, shared by all their linked
+contacts. Browse and edit them in the UI's Companies view, or use
+`GET /api/companies?q=`, `GET /api/companies/:id`, `POST /api/companies` and
+`PATCH /api/companies/:id`. A `PATCH` changes only the fields sent, and `null`
+clears one. Sector uses the existing `industry` database column, and
+`PATCH /api/companies/:id/sector` still works.
+
+Contact statuses are configurable with the Statuses button in the Contacts view.
+Names are matched ignoring case. Renaming a status updates its contacts, and
+deleting one that is in use needs a replacement. Over REST, use
+`/api/statuses`, `/api/statuses/:id` (with `?replacement_id=` on `DELETE`) and
+`PUT /api/statuses/order` with `{"ids":[...]}`. Agents can list statuses over
+MCP but not change them.
 `GET /api/deals` returns deals in the new, qualified, and proposal stages.
-On startup, existing databases are updated to add the verification flag; back
+On startup, existing databases are updated to add new columns and tables; back
 up the database directory before upgrading.
 
 Run the regression tests with `npm test`.
