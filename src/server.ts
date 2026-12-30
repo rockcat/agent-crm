@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { ZodError } from "zod";
 import { crmService, ContactInput, ContactSort } from "./service.ts";
 import { createCrmMcpServer } from "./mcp.ts";
+import { formatBaseUrl, readListenConfig } from "./config.ts";
 
 const app = new Hono();
 
@@ -81,6 +82,7 @@ app.all("/mcp", async (c) => {
   return transport.handleRequest(c.req.raw);
 })
 
-serve({ fetch: app.fetch, port: 3873 }, () => {
-  console.log("CRM running on http://localhost:3873 (REST: /api/*, MCP: /mcp)");
+const { port, hostname } = readListenConfig(process.env);
+serve({ fetch: app.fetch, port, hostname }, (info) => {
+  console.log(`CRM running on ${formatBaseUrl(hostname, info.port)} (REST: /api/*, MCP: /mcp)`);
 });

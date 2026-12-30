@@ -28,6 +28,13 @@ removed.
 Use Node.js 24 and run `npm ci` followed by `npm start`. By default the database
 is `crm.db` in the current directory; set `CRM_DB_PATH` to use another path.
 
+The web server listens on port 3873 on every network interface. Set `CRM_PORT`
+to change the port (`0` picks a free one, printed at startup) and `CRM_HOST` to
+restrict the address, for example `CRM_HOST=127.0.0.1`.
+
+The UI uses relative URLs, so a reverse proxy can serve it under a path prefix.
+The proxy must strip the prefix and redirect `/crm` to `/crm/`.
+
 Contact upserts match existing contacts by email. A new contact defaults to
 `lead`; omitting status on an update preserves its current status. Company
 names are matched exactly and existing matches are reused. Existing duplicate
