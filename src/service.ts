@@ -136,6 +136,11 @@ export const crmService = {
     });
   },
 
+  /** Also deletes the contact's deals and interactions, through their foreign keys. */
+  deleteContact(contactId: number) {
+    return db.prepare('DELETE FROM contacts WHERE id = ? RETURNING *').get(contactId) ?? null;
+  },
+
   listOpenDeals() {
     return db.prepare(`
       SELECT * FROM deals

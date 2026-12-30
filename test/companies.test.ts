@@ -46,6 +46,18 @@ test('company names cannot be duplicated by creating or renaming', () => {
   assert.throws(() => crmService.updateCompany(Number(other?.id), { name: 'Acme' }), /already exists/);
 });
 
+test('only companies without contacts can be deleted, and moved contacts keep their deals', () => {
+  const id = Number(crmService.createCompany({ name: 'Acme' })?.id);
+  const alice = crmService.upsertContact({ name: 'Alice', email: 'alice@example.test', company_name: 'Acme' });
+  crmService.createDeal({ contact_id: Number(alice?.id), title: 'Big deal' });
+  assert.throws(() => crmService.deleteCompany(id), /still has contacts/);
+  const moved = crmService.upsertContact({ name: 'Alice', email: 'alice@example.test', company_name: 'Other' });
+  assert.equal(crmService.deleteCompany(id)?.name, 'Acme');
+  assert.equal(crmService.getCompanyContext(id), null);
+  assert.equal(crmService.getContactContext(Number(alice?.id))?.deals[0].company_id, moved?.company_id);
+  assert.equal(crmService.deleteCompany(id), null);
+});
+
 test('a company lists its contacts and deals, and contacts show its details', () => {
   const company = crmService.createCompany({ name: 'Acme', website: 'acme.test', address: 'Leeds' });
   const alice = crmService.upsertContact({ name: 'Alice', company_name: 'Acme' });

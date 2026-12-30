@@ -70,6 +70,20 @@ test('failed contact edits roll back newly created companies', () => {
   assert.equal(db.prepare('SELECT email FROM contacts WHERE id = ?').get(bob?.id ?? 0)?.email, 'bob@example.test');
 });
 
+test('deleting a contact removes their deals and activity but not their company', () => {
+  const alice = crmService.upsertContact({ name: 'Alice', company_name: 'Acme' });
+  const id = Number(alice?.id);
+  crmService.createDeal({ contact_id: id, title: 'Big deal' });
+  crmService.logInteraction({ contact_id: id, type: 'note', summary: 'Hello' });
+  assert.equal(crmService.deleteContact(id)?.name, 'Alice');
+  assert.equal(crmService.getContactContext(id), null);
+  for (const table of ['deals', 'interactions']) {
+    assert.equal(db.prepare(`SELECT COUNT(*) AS count FROM ${table} WHERE contact_id = ?`).get(id)?.count, 0);
+  }
+  assert.equal(crmService.getCompanyContext(Number(alice?.company_id))?.company.name, 'Acme');
+  assert.equal(crmService.deleteContact(id), null);
+});
+
 test('open deals exclude won and lost deals', () => {
   const contact = crmService.upsertContact({ name: 'Alice', email: 'alice@example.test' });
   for (const stage of ['new', 'qualified', 'proposal', 'won', 'lost'] as const) {

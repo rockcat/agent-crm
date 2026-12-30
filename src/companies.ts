@@ -97,6 +97,23 @@ export const companyService = {
     });
   },
 
+  /** Only companies without contacts can be deleted. */
+  deleteCompany(companyId: number) {
+    return transaction(() => {
+      const company = findCompany(companyId);
+      if (!company) return null;
+      if (company.contact_count) {
+        throw new ConflictError(`"${company.name}" still has contacts. Move or delete them first.`);
+      }
+      // Deals of contacts who have since moved follow their contact, or the delete would cascade to them.
+      db.prepare(`
+        UPDATE deals SET company_id = (SELECT c.company_id FROM contacts c WHERE c.id = deals.contact_id) WHERE company_id = ?
+      `).run(companyId);
+      db.prepare('DELETE FROM companies WHERE id = ?').run(companyId);
+      return company;
+    });
+  },
+
   updateCompanySector(companyId: number, raw: z.input<typeof CompanySectorInput>) {
     return companyService.updateCompany(companyId, CompanySectorInput.parse(raw));
   },

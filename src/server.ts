@@ -50,6 +50,11 @@ app.put("/api/contacts/:id", async (c) => {
   return contact ? c.json(contact) : c.json({ error: "Not found" }, 404);
 });
 
+app.delete("/api/contacts/:id", (c) => {
+  const contact = crmService.deleteContact(Number(c.req.param("id")));
+  return contact ? c.json(contact) : c.json({ error: "Not found" }, 404);
+});
+
 app.get("/api/companies", (c) => c.json(crmService.searchCompanies(c.req.query("q"))));
 
 app.get("/api/companies/:id", (c) => {
@@ -61,6 +66,11 @@ app.post("/api/companies", async (c) => c.json(crmService.createCompany(await c.
 
 app.patch("/api/companies/:id", async (c) => {
   const company = crmService.updateCompany(Number(c.req.param("id")), await c.req.json());
+  return company ? c.json(company) : c.json({ error: "Not found" }, 404);
+});
+
+app.delete("/api/companies/:id", (c) => {
+  const company = crmService.deleteCompany(Number(c.req.param("id")));
   return company ? c.json(company) : c.json({ error: "Not found" }, 404);
 });
 

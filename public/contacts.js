@@ -1,4 +1,4 @@
-import { $, badge, element, formValues, infoItem, initials, listRow, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
+import { $, badge, confirmDelete, element, formValues, infoItem, initials, listRow, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
 import { openCompany } from './navigation.js';
 import { defaultStatusName, loadStatuses, onStatusesChanged, statusBadge } from './statuses.js';
 
@@ -48,15 +48,19 @@ async function loadContacts() {
   }
 }
 
+function showPlaceholder(title, text) {
+  detail.hidden = true;
+  $('#empty-detail').hidden = false;
+  $('#empty-detail h2').textContent = title;
+  $('#empty-detail p').textContent = text;
+}
+
 async function selectContact(id) {
   if (selectedId !== id) detail.parentElement.scrollTop = 0;
   selectedId = id;
   currentContact = null;
   const version = ++detailVersion;
-  detail.hidden = true;
-  $('#empty-detail').hidden = false;
-  $('#empty-detail h2').textContent = 'Loading contact...';
-  $('#empty-detail p').textContent = 'Please wait.';
+  showPlaceholder('Loading contact...', 'Please wait.');
   loadContacts();
   try {
     const context = await request(`api/contacts/${id}`);
@@ -67,8 +71,7 @@ async function selectContact(id) {
     detail.hidden = false;
   } catch (error) {
     if (version !== detailVersion) return;
-    $('#empty-detail h2').textContent = 'Could not load contact';
-    $('#empty-detail p').textContent = 'Select the contact to try again.';
+    showPlaceholder('Could not load contact', 'Select the contact to try again.');
     showNotice(error.message, true);
   }
 }
@@ -182,6 +185,24 @@ $('#edit-contact').addEventListener('click', () => {
   contactForm.elements.email_verified.checked = rememberedVerification;
   contactForm.elements.email_verified.disabled = false;
   syncVerificationInput();
+});
+
+$('#delete-contact').addEventListener('click', () => {
+  if (!currentContact) return;
+  const { id, name } = currentContact;
+  confirmDelete({
+    title: 'Delete contact',
+    text: `Delete "${name}", along with all their deals and activity? This cannot be undone.`,
+    operation: async () => {
+      await request(`api/contacts/${id}`, { method: 'DELETE' });
+      selectedId = null;
+      currentContact = null;
+      detailVersion++;
+      showPlaceholder('Select a contact', 'Choose someone from the list to see their details, deals, and activity.');
+      showNotice('Contact deleted.');
+      await loadContacts();
+    },
+  });
 });
 
 async function suggestCompanies() {

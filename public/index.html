@@ -37,7 +37,7 @@
         <div id="detail" hidden>
           <div class="detail-heading">
             <div class="profile-heading"><div id="detail-avatar" class="avatar large"></div><div><p class="eyebrow">CONTACT PROFILE</p><h2 id="detail-name"></h2><p id="detail-subtitle" class="detail-subtitle"></p></div></div>
-            <button type="button" class="button secondary" id="edit-contact">Edit contact</button>
+            <div class="heading-actions"><button type="button" class="button danger" id="delete-contact">Delete</button><button type="button" class="button secondary" id="edit-contact">Edit contact</button></div>
           </div>
           <div id="contact-info" class="contact-info"></div>
           <div class="detail-section">
@@ -69,7 +69,7 @@
           <div id="company-detail" hidden>
             <div class="detail-heading">
               <div class="profile-heading"><div id="company-avatar" class="avatar large"></div><div><p class="eyebrow">COMPANY PROFILE</p><h2 id="company-name"></h2><p id="company-subtitle" class="detail-subtitle"></p></div></div>
-              <button type="button" class="button secondary" id="edit-company">Edit company</button>
+              <div class="heading-actions"><button type="button" class="button danger" id="delete-company">Delete</button><button type="button" class="button secondary" id="edit-company">Edit company</button></div>
             </div>
             <div id="company-info" class="contact-info company-info"></div>
             <div class="detail-section">
@@ -110,6 +110,15 @@
       <label>Sector <input name="sector" maxlength="200"></label>
       <p class="form-error" role="alert" hidden></p>
       <div class="form-actions"><button type="button" class="button secondary" data-close="company-dialog">Cancel</button><button type="submit" class="button primary">Save company</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog">
+    <form id="delete-form">
+      <div class="dialog-heading"><h2 id="delete-title"></h2><button type="button" class="close" data-close="delete-dialog" aria-label="Close">&times;</button></div>
+      <p id="delete-text" class="form-hint"></p>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="form-actions"><button type="button" class="button secondary" data-close="delete-dialog" autofocus>Cancel</button><button type="submit" class="button danger">Delete</button></div>
     </form>
   </dialog>
 

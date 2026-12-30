@@ -1,4 +1,4 @@
-import { $, badge, contactCount, element, emptyMessage, formValues, infoItem, initials, listRow, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
+import { $, badge, confirmDelete, contactCount, element, emptyMessage, formValues, infoItem, initials, listRow, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
 import { openContact } from './navigation.js';
 import { statusBadge } from './statuses.js';
 
@@ -81,6 +81,8 @@ function renderDetail({ company, contacts, deals }) {
     infoItem('Address', company.address),
     infoItem('Sector', company.sector),
   );
+  $('#delete-company').disabled = contacts.length > 0;
+  $('#delete-company').title = contacts.length ? 'Only companies without contacts can be deleted' : '';
   $('#company-contact-count').textContent = `(${contacts.length})`;
   $('#company-contacts').replaceChildren(...contacts.map((contact) => listRow({
     title: contact.name,
@@ -104,6 +106,24 @@ function openForm(company) {
 $('#new-company').addEventListener('click', () => openForm(null));
 $('#edit-company').addEventListener('click', () => {
   if (currentCompany) openForm(currentCompany);
+});
+
+$('#delete-company').addEventListener('click', () => {
+  if (!currentCompany) return;
+  const { id, name } = currentCompany;
+  confirmDelete({
+    title: 'Delete company',
+    text: `Delete "${name}" and its details? This cannot be undone.`,
+    operation: async () => {
+      await request(`api/companies/${id}`, { method: 'DELETE' });
+      selectedId = null;
+      currentCompany = null;
+      detailVersion++;
+      showPlaceholder('Select a company', 'Choose one from the list to see its details, contacts, and deals.');
+      showNotice('Company deleted.');
+      await loadCompanies();
+    },
+  });
 });
 
 form.addEventListener('submit', (event) => {

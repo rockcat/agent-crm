@@ -64,6 +64,10 @@ contacts. Browse and edit them in the UI's Companies view, or use
 clears one. Sector uses the existing `industry` database column, and
 `PATCH /api/companies/:id/sector` still works.
 
+`DELETE /api/contacts/:id` deletes a contact with all their deals and activity.
+`DELETE /api/companies/:id` works only for a company without contacts. Both are
+in the UI, but not available to agents over MCP.
+
 Contact statuses are configurable with the Statuses button in the Contacts view.
 Names are matched ignoring case. Renaming a status updates its contacts, and
 deleting one that is in use needs a replacement. Over REST, use

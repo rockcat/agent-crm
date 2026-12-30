@@ -97,6 +97,24 @@ export async function submitForm(form, operation) {
   }
 }
 
+let confirmedOperation = null;
+
+/** Asks before deleting; a failed operation keeps the dialog open and shows the error. */
+export function confirmDelete({ title, text, operation }) {
+  $('#delete-title').textContent = title;
+  $('#delete-text').textContent = text;
+  confirmedOperation = operation;
+  openDialog($('#delete-dialog'), $('#delete-form'));
+}
+
+$('#delete-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  submitForm(event.currentTarget, async () => {
+    await confirmedOperation();
+    $('#delete-dialog').close();
+  });
+});
+
 document.querySelectorAll('[data-close]').forEach((button) => {
   button.addEventListener('click', () => document.getElementById(button.dataset.close).close());
 });
