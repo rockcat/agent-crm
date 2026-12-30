@@ -1,10 +1,15 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
-import { crmService, ContactInput, CompanySectorInput, DealInput, InteractionInput } from './service.ts';
+import { CompanyInput, CompanySectorInput, CompanyUpdateInput } from './companies.ts';
+import { crmService, ContactInput, DealInput, InteractionInput } from './service.ts';
 
 const jsonResult = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
 });
+
+const companyResult = (companyId: number, company: unknown) => company
+  ? jsonResult(company)
+  : { isError: true, content: [{ type: 'text' as const, text: `Company ${companyId} not found` }] };
 
 export function createCrmMcpServer() {
   const server = new McpServer({
@@ -47,15 +52,48 @@ export function createCrmMcpServer() {
   );
 
   server.registerTool(
+    'search_companies',
+    {
+      description: 'Search companies by name, website, address, or sector. Omit the query to list them.',
+      inputSchema: z.object({ query: z.string().optional() }),
+    },
+    async ({ query }) => jsonResult(crmService.searchCompanies(query))
+  );
+
+  server.registerTool(
+    'get_company_context',
+    {
+      description: 'Fetch a company with its details, contacts, and deals.',
+      inputSchema: z.object({ company_id: z.number().int() }),
+    },
+    async ({ company_id }) => companyResult(company_id, crmService.getCompanyContext(company_id))
+  );
+
+  server.registerTool(
+    'create_company',
+    {
+      description: 'Create a company. Fails if one with the same name exists.',
+      inputSchema: CompanyInput,
+    },
+    async (input) => jsonResult(crmService.createCompany(input))
+  );
+
+  server.registerTool(
+    'update_company',
+    {
+      description: 'Update company details. Only the fields given change; null clears a field.',
+      inputSchema: CompanyUpdateInput.extend({ company_id: z.number().int() }),
+    },
+    async ({ company_id, ...changes }) => companyResult(company_id, crmService.updateCompany(company_id, changes))
+  );
+
+  server.registerTool(
     'update_company_sector',
     {
       description: 'Set or clear a company sector for all contacts linked to that company.',
       inputSchema: CompanySectorInput.extend({ company_id: z.number().int() }),
     },
-    async ({ company_id, sector }) => {
-      const company = crmService.updateCompanySector(company_id, { sector });
-      return company ? jsonResult(company) : { isError: true, content: [{ type: 'text', text: `Company ${company_id} not found` }] };
-    }
+    async ({ company_id, sector }) => companyResult(company_id, crmService.updateCompanySector(company_id, { sector }))
   );
 
   server.registerTool(

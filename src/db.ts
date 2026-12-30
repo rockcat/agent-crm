@@ -18,6 +18,8 @@ db.exec(`
     name TEXT NOT NULL,
     domain TEXT UNIQUE,
     industry TEXT,
+    website TEXT,
+    address TEXT,
     created_at TEXT DEFAULT (datetime('now'))
   );
 
@@ -58,14 +60,29 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS interactions_contact_created_at ON interactions (contact_id, created_at);
 `);
 
-db.exec('BEGIN IMMEDIATE');
-try {
-  const columns = db.prepare('PRAGMA table_info(contacts)').all();
-  if (!columns.some((column) => column.name === 'email_verified')) {
-    db.exec('ALTER TABLE contacts ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0 CHECK (email_verified IN (0, 1))');
+/**
+ * Runs work atomically. The write lock is taken up front: busy_timeout cannot rescue a
+ * read that is upgraded to a write after another process has committed.
+ */
+export function transaction<T>(work: () => T): T {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = work();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
   }
-  db.exec('COMMIT');
-} catch (error) {
-  db.exec('ROLLBACK');
-  throw error;
 }
+
+function addMissingColumn(table: string, column: string, definition: string) {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!columns.some(({ name }) => name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+transaction(() => {
+  addMissingColumn('contacts', 'email_verified', 'INTEGER NOT NULL DEFAULT 0 CHECK (email_verified IN (0, 1))');
+  addMissingColumn('companies', 'website', 'TEXT');
+  addMissingColumn('companies', 'address', 'TEXT');
+});

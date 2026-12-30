@@ -32,7 +32,9 @@ test('existing database is migrated without losing data and can be reopened', ()
     assert.deepEqual({ ...migrated.prepare('SELECT name, email, status, email_verified FROM contacts').get() }, {
       name: 'Alice', email: 'alice@example.test', status: 'active', email_verified: 0,
     });
-    assert.equal(migrated.prepare('SELECT industry FROM companies').get()?.industry, 'Technology');
+    assert.deepEqual({ ...migrated.prepare('SELECT industry, website, address FROM companies').get() }, {
+      industry: 'Technology', website: null, address: null,
+    });
     migrated.exec('UPDATE contacts SET email_verified = 1');
     migrated.close();
     start();

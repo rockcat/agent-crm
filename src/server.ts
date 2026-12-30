@@ -3,6 +3,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { fileURLToPath } from "node:url";
 import { ZodError } from "zod";
+import { ConflictError } from "./errors.ts";
 import { crmService, ContactInput, ContactSort } from "./service.ts";
 import { createCrmMcpServer } from "./mcp.ts";
 import { formatBaseUrl, readListenConfig } from "./config.ts";
@@ -14,6 +15,7 @@ app.onError((error, c) => {
   if (error instanceof ZodError) {
     return c.json({ error: error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ") }, 400);
   }
+  if (error instanceof ConflictError) return c.json({ error: error.message }, 409);
   if (error.message.includes("UNIQUE constraint failed: contacts.email")) {
     return c.json({ error: "A contact with that email already exists." }, 409);
   }
@@ -47,6 +49,20 @@ app.post("/api/contacts", async (c) => {
 app.put("/api/contacts/:id", async (c) => {
   const contact = crmService.updateContact(Number(c.req.param("id")), await c.req.json());
   return contact ? c.json(contact) : c.json({ error: "Not found" }, 404);
+});
+
+app.get("/api/companies", (c) => c.json(crmService.searchCompanies(c.req.query("q"))));
+
+app.get("/api/companies/:id", (c) => {
+  const context = crmService.getCompanyContext(Number(c.req.param("id")));
+  return context ? c.json(context) : c.json({ error: "Not found" }, 404);
+});
+
+app.post("/api/companies", async (c) => c.json(crmService.createCompany(await c.req.json()), 201));
+
+app.patch("/api/companies/:id", async (c) => {
+  const company = crmService.updateCompany(Number(c.req.param("id")), await c.req.json());
+  return company ? c.json(company) : c.json({ error: "Not found" }, 404);
 });
 
 app.patch("/api/companies/:id/sector", async (c) => {
