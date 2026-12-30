@@ -17,6 +17,7 @@ test('existing database is migrated without losing data and can be reopened', ()
       CREATE TABLE contacts (id INTEGER PRIMARY KEY, company_id INTEGER REFERENCES companies(id), name TEXT NOT NULL, email TEXT UNIQUE, phone TEXT, role TEXT, status TEXT, created_at TEXT);
       INSERT INTO companies (id, name, industry) VALUES (1, 'Acme', 'Technology');
       INSERT INTO contacts (id, company_id, name, email, status) VALUES (1, 1, 'Alice', 'alice@example.test', 'active');
+      INSERT INTO contacts (id, name, status) VALUES (2, 'Bob', 'partner');
     `);
     legacy.close();
 
@@ -35,11 +36,15 @@ test('existing database is migrated without losing data and can be reopened', ()
     assert.deepEqual({ ...migrated.prepare('SELECT industry, website, address FROM companies').get() }, {
       industry: 'Technology', website: null, address: null,
     });
+    const statusNames = (database: DatabaseSync) => database.prepare('SELECT name FROM contact_statuses ORDER BY position').all().map(({ name }) => name);
+    assert.deepEqual(statusNames(migrated), ['lead', 'active', 'churned', 'partner']);
+    migrated.exec("DELETE FROM contact_statuses WHERE name = 'churned'");
     migrated.exec('UPDATE contacts SET email_verified = 1');
     migrated.close();
     start();
     const reopened = new DatabaseSync(dbPath);
     assert.equal(reopened.prepare('SELECT email_verified FROM contacts').get()?.email_verified, 1);
+    assert.deepEqual(statusNames(reopened), ['lead', 'active', 'partner'], 'deleted statuses should not come back');
     reopened.close();
   } finally {
     rmSync(directory, { recursive: true, force: true });

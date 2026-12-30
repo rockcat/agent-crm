@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { fileURLToPath } from "node:url";
 import { ZodError } from "zod";
 import { ConflictError } from "./errors.ts";
-import { crmService, ContactInput, ContactSort } from "./service.ts";
+import { crmService, ContactSort } from "./service.ts";
 import { createCrmMcpServer } from "./mcp.ts";
 import { formatBaseUrl, readListenConfig } from "./config.ts";
 import { closeDatabaseOnExit } from "./shutdown.ts";
@@ -33,7 +33,7 @@ app.get("/api/contacts", (c) => {
   const q = c.req.query("q") ?? "";
   const status = c.req.query("status");
   const sort = c.req.query("sort");
-  return c.json(crmService.searchContacts(q, status === undefined ? undefined : ContactInput.shape.status.parse(status), sort === undefined ? undefined : ContactSort.parse(sort)));
+  return c.json(crmService.searchContacts(q, status, sort === undefined ? undefined : ContactSort.parse(sort)));
 });
 
 app.get("/api/contacts/:id", (c) => {
@@ -68,6 +68,23 @@ app.patch("/api/companies/:id", async (c) => {
 app.patch("/api/companies/:id/sector", async (c) => {
   const company = crmService.updateCompanySector(Number(c.req.param("id")), await c.req.json());
   return company ? c.json(company) : c.json({ error: "Not found" }, 404);
+});
+
+app.get("/api/statuses", (c) => c.json(crmService.listStatuses()));
+
+app.post("/api/statuses", async (c) => c.json(crmService.createStatus(await c.req.json()), 201));
+
+app.put("/api/statuses/order", async (c) => c.json(crmService.reorderStatuses(await c.req.json())));
+
+app.patch("/api/statuses/:id", async (c) => {
+  const status = crmService.updateStatus(Number(c.req.param("id")), await c.req.json());
+  return status ? c.json(status) : c.json({ error: "Not found" }, 404);
+});
+
+app.delete("/api/statuses/:id", (c) => {
+  const replacement = c.req.query("replacement_id");
+  const statuses = crmService.deleteStatus(Number(c.req.param("id")), replacement === undefined ? undefined : Number(replacement));
+  return statuses ? c.json(statuses) : c.json({ error: "Not found" }, 404);
 });
 
 app.get("/api/deals", (c) => c.json(crmService.listOpenDeals()));

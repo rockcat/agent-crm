@@ -23,10 +23,19 @@ export function createCrmMcpServer() {
       description: 'Search CRM contacts by name, email, company, or status.',
       inputSchema: z.object({
         query: z.string().optional().describe('Name, email, or company keyword'),
-        status: z.enum(['lead', 'active', 'churned']).optional(),
+        status: ContactInput.shape.status,
       }),
     },
     async ({ query, status }) => jsonResult(crmService.searchContacts(query, status))
+  );
+
+  server.registerTool(
+    'list_contact_statuses',
+    {
+      description: 'List the contact statuses configured by the user. New contacts get the first one by default.',
+      inputSchema: z.object({}),
+    },
+    async () => jsonResult(crmService.listStatuses())
   );
 
   server.registerTool(

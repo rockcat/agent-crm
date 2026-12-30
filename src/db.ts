@@ -57,6 +57,13 @@ db.exec(`
     created_at TEXT DEFAULT (datetime('now'))
   );
 
+  CREATE TABLE IF NOT EXISTS contact_statuses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    color TEXT NOT NULL DEFAULT 'gray',
+    position INTEGER NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS interactions_contact_created_at ON interactions (contact_id, created_at);
 `);
 
@@ -81,8 +88,18 @@ function addMissingColumn(table: string, column: string, definition: string) {
   if (!columns.some(({ name }) => name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
 }
 
+/** The table is only empty before first use, because the last status cannot be deleted. */
+function seedStatuses() {
+  if (db.prepare('SELECT 1 FROM contact_statuses').get()) return;
+  db.exec(`
+    INSERT INTO contact_statuses (name, color, position) VALUES ('lead', 'amber', 0), ('active', 'green', 1), ('churned', 'gray', 2);
+    INSERT OR IGNORE INTO contact_statuses (name, position) SELECT DISTINCT status, 3 FROM contacts WHERE status <> '';
+  `);
+}
+
 transaction(() => {
   addMissingColumn('contacts', 'email_verified', 'INTEGER NOT NULL DEFAULT 0 CHECK (email_verified IN (0, 1))');
   addMissingColumn('companies', 'website', 'TEXT');
   addMissingColumn('companies', 'address', 'TEXT');
+  seedStatuses();
 });

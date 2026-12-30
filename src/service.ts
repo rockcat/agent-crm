@@ -2,6 +2,7 @@ import * as z from 'zod/v4';
 import { companyService, findOrCreateCompany } from './companies.ts';
 import { db, transaction } from './db.ts';
 import { validationError } from './errors.ts';
+import { defaultStatus, resolveStatus, statusService } from './statuses.ts';
 
 export const ContactInput = z.object({
   name: z.string().min(1),
@@ -10,7 +11,7 @@ export const ContactInput = z.object({
   phone: z.string().optional(),
   role: z.string().optional(),
   company_name: z.string().trim().optional(),
-  status: z.enum(['lead', 'active', 'churned']).optional(),
+  status: z.string().trim().min(1).optional().describe('One of the names from list_contact_statuses'),
 });
 
 export const ContactUpdateInput = ContactInput.extend({
@@ -18,7 +19,7 @@ export const ContactUpdateInput = ContactInput.extend({
   phone: z.string().nullable(),
   role: z.string().nullable(),
   company_name: z.string().trim().nullable(),
-  status: z.enum(['lead', 'active', 'churned']),
+  status: z.string().trim().min(1),
 });
 
 export const DealInput = z.object({
@@ -48,6 +49,7 @@ function validateVerification(email: string | null | undefined, verified: boolea
 
 export const crmService = {
   ...companyService,
+  ...statusService,
 
   searchContacts(query?: string, status?: string, sort: z.infer<typeof ContactSort> = 'newest') {
     const order = ContactSort.parse(sort);
@@ -67,7 +69,7 @@ export const crmService = {
     }
     if (status) {
       sql += ` AND c.status = ?`;
-      params.push(status);
+      params.push(resolveStatus(status));
     }
     const orders = {
       newest: 'c.created_at DESC',
@@ -100,10 +102,11 @@ export const crmService = {
     const verified = data.email_verified === undefined ? null : Number(data.email_verified);
 
     return transaction(() => {
+      const status = data.status === undefined ? null : resolveStatus(data.status);
       const companyId = findOrCreateCompany(data.company_name);
       return db.prepare(`
         INSERT INTO contacts (company_id, name, email, phone, role, status, email_verified)
-        VALUES (?, ?, ?, ?, ?, COALESCE(?, 'lead'), COALESCE(?, 0))
+        VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, 0))
         ON CONFLICT(email) DO UPDATE SET
           name = excluded.name,
           phone = COALESCE(excluded.phone, contacts.phone),
@@ -112,7 +115,7 @@ export const crmService = {
           status = COALESCE(?, contacts.status),
           email_verified = COALESCE(?, contacts.email_verified)
         RETURNING *
-      `).get(companyId, data.name, data.email ?? null, data.phone ?? null, data.role ?? null, data.status ?? null, verified, data.status ?? null, verified);
+      `).get(companyId, data.name, data.email ?? null, data.phone ?? null, data.role ?? null, status ?? defaultStatus(), verified, status, verified);
     });
   },
 
@@ -129,7 +132,7 @@ export const crmService = {
       return db.prepare(`
         UPDATE contacts SET name = ?, email = ?, phone = ?, role = ?, company_id = ?, status = ?, email_verified = ?
         WHERE id = ? RETURNING *
-      `).get(data.name, data.email, data.phone, data.role, companyId, data.status, verified, contactId) ?? null;
+      `).get(data.name, data.email, data.phone, data.role, companyId, resolveStatus(data.status), verified, contactId) ?? null;
     });
   },
 
