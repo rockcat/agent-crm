@@ -126,6 +126,13 @@ textarea { resize: vertical; }
 .icon-button:disabled { cursor: default; opacity: .3; }
 .status-add { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; align-items: end; gap: 8px; }
 .status-add label { margin: 0; }
+.campaign-name { margin: 5px 0; overflow-wrap: anywhere; }
+.detail-heading .campaign-name { font-size: 20px; }
+.member-row { display: flex; align-items: center; }
+.member-row .contact-row { flex: 1; min-width: 0; }
+.candidates { height: 320px; margin-top: 12px; overflow-y: auto; }
+.candidate-row { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-top: 1px solid #eff3f0; }
+.candidate-row .button:disabled { cursor: default; }
 .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
 .form-hint, .form-error { color: #8a9e91; font-size: 12px; line-height: 1.5; }
 .form-error { color: #ae4237; margin-top: 8px; }
@@ -168,6 +175,9 @@ textarea { resize: vertical; }
   .empty-detail { min-height: 100%; }
 }
 @media (max-width: 500px) {
+  .brand span:last-child { display: none; }
+  .tabs { gap: 0; }
+  .tabs button { padding: 9px 8px; font-size: 12px; }
   .status-row { grid-template-columns: 28px 28px minmax(0, 1fr) 86px 28px; }
   .status-usage { display: none; }
   .status-replace { flex-wrap: wrap; }

@@ -1,4 +1,5 @@
 import { $, badge, contactCount, element, emptyMessage, formValues, infoItem, initials, listRow, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
+import { renderCampaigns } from './campaigns.js';
 import { createEntityView } from './entity-view.js';
 import { openContact } from './navigation.js';
 import { statusBadge } from './statuses.js';
@@ -29,7 +30,8 @@ function dealRow(deal) {
   return row;
 }
 
-function renderDetail({ company, contacts, deals }) {
+function renderDetail({ company, contacts, deals, campaigns }) {
+  renderCampaigns($('#company-campaigns'), $('#company-campaign-count'), campaigns);
   $('#company-avatar').textContent = initials(company.name);
   $('#company-name').textContent = company.name;
   $('#company-subtitle').textContent = company.sector || 'No sector added';

@@ -10,7 +10,7 @@
 <body>
   <header class="topbar">
     <div class="brand"><span class="brand-mark">C</span><span>CRM <small>WORKSPACE</small></span></div>
-    <nav class="tabs" aria-label="Main"><button type="button" data-view="contacts">Contacts <span class="tab-count" data-count="contacts"></span></button><button type="button" data-view="companies">Companies <span class="tab-count" data-count="companies"></span></button></nav>
+    <nav class="tabs" aria-label="Main"><button type="button" data-view="contacts">Contacts <span class="tab-count" data-count="contacts"></span></button><button type="button" data-view="companies">Companies <span class="tab-count" data-count="companies"></span></button><button type="button" data-view="campaigns">Campaigns <span class="tab-count" data-count="campaigns"></span></button></nav>
   </header>
 
   <main class="workspace">
@@ -43,6 +43,10 @@
           <div class="detail-section">
             <div class="section-heading"><div><p class="eyebrow">PIPELINE</p><h3>Deals <span id="deal-count" class="count"></span></h3></div><button type="button" class="button secondary small" id="new-deal">+ Add deal</button></div>
             <div id="deals"></div>
+          </div>
+          <div class="detail-section">
+            <div class="section-heading"><div><p class="eyebrow">MARKETING</p><h3>Campaigns <span id="contact-campaign-count" class="count"></span></h3></div></div>
+            <div id="contact-campaigns"></div>
           </div>
           <div class="detail-section">
             <div class="section-heading"><div><p class="eyebrow">KEEP IN TOUCH</p><h3>Activity <span id="activity-count" class="count"></span></h3></div><button type="button" class="button secondary small" id="new-interaction">+ Log activity</button></div>
@@ -80,6 +84,37 @@
               <div class="section-heading"><div><p class="eyebrow">PIPELINE</p><h3>Deals <span id="company-deal-count" class="count"></span></h3></div></div>
               <div id="company-deals"></div>
             </div>
+            <div class="detail-section">
+              <div class="section-heading"><div><p class="eyebrow">MARKETING</p><h3>Campaigns <span id="company-campaign-count" class="count"></span></h3></div></div>
+              <div id="company-campaigns"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="view" id="campaigns-view" hidden>
+      <section class="page-heading">
+        <div><p class="eyebrow">YOUR WORKSPACE</p><h1>Campaigns</h1><p>Track marketing activity and who it is aimed at.</p></div>
+        <button class="button primary" id="new-campaign" type="button"><span aria-hidden="true">+</span> New campaign</button>
+      </section>
+      <div class="layout">
+        <section class="card contacts-panel" aria-label="Campaigns">
+          <div class="panel-heading"><div><h2>All campaigns</h2><p id="campaign-count">Loading campaigns...</p></div></div>
+          <div class="search-wrap"><label class="sr-only" for="campaign-search">Search campaigns</label><span aria-hidden="true">&#9906;</span><input id="campaign-search" type="search" placeholder="Search name"></div>
+          <div id="campaigns" class="contact-list" role="region" aria-label="Campaign list" tabindex="0"></div>
+        </section>
+        <section class="card detail-panel" aria-label="Campaign details" tabindex="0">
+          <div id="campaign-empty" class="empty-detail"><div class="empty-icon" aria-hidden="true">&#9675;</div><h2>Select a campaign</h2><p>Choose one from the list to see who is in it.</p></div>
+          <div id="campaign-detail" hidden>
+            <div class="detail-heading">
+              <div><p class="eyebrow">CAMPAIGN</p><h2 id="campaign-name" class="campaign-name"></h2><p id="campaign-subtitle" class="detail-subtitle"></p></div>
+              <div class="heading-actions"><button type="button" class="button danger" id="delete-campaign">Delete</button><button type="button" class="button secondary" id="edit-campaign">Edit campaign</button></div>
+            </div>
+            <div class="detail-section campaign-members">
+              <div class="section-heading"><div><p class="eyebrow">MEMBERS</p><h3><span id="member-heading"></span> <span id="member-count" class="count"></span></h3></div><button type="button" class="button secondary small" id="add-members">+ Add members</button></div>
+              <div id="campaign-members"></div>
+            </div>
           </div>
         </section>
       </div>
@@ -111,6 +146,27 @@
       <p class="form-error" role="alert" hidden></p>
       <div class="form-actions"><button type="button" class="button secondary" data-close="company-dialog">Cancel</button><button type="submit" class="button primary">Save company</button></div>
     </form>
+  </dialog>
+
+  <dialog id="campaign-dialog">
+    <form id="campaign-form">
+      <div class="dialog-heading"><div><p class="eyebrow">MARKETING</p><h2 id="campaign-form-title">New campaign</h2></div><button type="button" class="close" data-close="campaign-dialog" aria-label="Close">&times;</button></div>
+      <label>Name <input name="name" required maxlength="200"></label>
+      <label>Focus <select name="focus"><option value="individual">Individuals (contacts)</option><option value="organisation">Organisations (companies)</option></select></label>
+      <p id="focus-hint" class="form-hint" hidden>Remove all members to change the focus.</p>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="form-actions"><button type="button" class="button secondary" data-close="campaign-dialog">Cancel</button><button type="submit" class="button primary">Save campaign</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="member-dialog">
+    <div class="dialog-body">
+      <div class="dialog-heading"><div><p class="eyebrow">CAMPAIGN MEMBERS</p><h2 id="member-dialog-title"></h2></div><button type="button" class="close" data-close="member-dialog" aria-label="Close">&times;</button></div>
+      <label class="sr-only" for="member-search">Search</label><input id="member-search" type="search">
+      <p id="member-error" class="form-error" role="alert" hidden></p>
+      <div id="member-candidates" class="candidates"></div>
+      <div class="form-actions"><button type="button" class="button secondary" id="add-all-members">Add all</button><button type="button" class="button primary" data-close="member-dialog">Done</button></div>
+    </div>
   </dialog>
 
   <dialog id="delete-dialog">

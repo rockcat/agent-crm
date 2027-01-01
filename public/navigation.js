@@ -32,6 +32,7 @@ export async function refreshCounts() {
 
 export const openContact = (id) => openView('contacts', id);
 export const openCompany = (id) => openView('companies', id);
+export const openCampaign = (id) => openView('campaigns', id);
 
 for (const tab of document.querySelectorAll('[data-view]')) {
   tab.addEventListener('click', () => openView(tab.dataset.view));

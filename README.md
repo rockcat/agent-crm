@@ -68,6 +68,14 @@ clears one. Sector uses the existing `industry` database column, and
 `DELETE /api/companies/:id` works only for a company without contacts. Both are
 in the UI, but not available to agents over MCP.
 
+Campaigns track marketing activity. Each has a name and a focus: `individual`
+campaigns have contacts as members and `organisation` campaigns have companies.
+The focus can only change while a campaign has no members. Contact and company
+details include the campaigns they are in. Over REST, use `/api/campaigns`,
+`/api/campaigns/:id`, `POST /api/campaigns/:id/members` with
+`{"member_ids":[...]}` and `DELETE /api/campaigns/:id/members/:memberId`. Agents
+can do all of this over MCP except delete a campaign.
+
 Contact statuses are configurable with the Statuses button in the Contacts view.
 Names are matched ignoring case. Renaming a status updates its contacts, and
 deleting one that is in use needs a replacement. Over REST, use

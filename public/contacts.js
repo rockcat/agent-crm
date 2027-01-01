@@ -1,4 +1,5 @@
 import { $, badge, element, formValues, infoItem, initials, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
+import { renderCampaigns } from './campaigns.js';
 import { createEntityView } from './entity-view.js';
 import { openCompany } from './navigation.js';
 import { defaultStatusName, loadStatuses, onStatusesChanged, statusBadge } from './statuses.js';
@@ -38,7 +39,8 @@ function companyLink(contact) {
   return link;
 }
 
-function renderDetail({ contact, deals, interactions }) {
+function renderDetail({ contact, deals, interactions, campaigns }) {
+  renderCampaigns($('#contact-campaigns'), $('#contact-campaign-count'), campaigns);
   $('#detail-avatar').textContent = initials(contact.name);
   $('#detail-name').textContent = contact.name;
   $('#detail-subtitle').textContent = [contact.role, contact.company_name].filter(Boolean).join(' at ') || 'No role or company added';
