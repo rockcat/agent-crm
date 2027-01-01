@@ -25,7 +25,7 @@ app.onError((error, c) => {
 
 const publicRoot = fileURLToPath(new URL("../public/", import.meta.url));
 app.get("/", serveStatic({ root: publicRoot, path: "index.html" }));
-app.get("/:file{[a-z]+\\.(?:js|css)}", serveStatic({ root: publicRoot }));
+app.get("/:file{[a-z-]+\\.(?:js|css)}", serveStatic({ root: publicRoot }));
 
 // --- REST API ---
 app.get("/api/contacts", (c) => {

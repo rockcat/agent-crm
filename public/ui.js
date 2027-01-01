@@ -39,9 +39,11 @@ export function emptyMessage(text) {
   return element('p', 'empty-list', text);
 }
 
-export function contactCount(count) {
-  return `${count} ${count === 1 ? 'contact' : 'contacts'}`;
+export function countOf(count, singular, plural) {
+  return `${count} ${count === 1 ? singular : plural}`;
 }
+
+export const contactCount = (count) => countOf(count, 'contact', 'contacts');
 
 /** A clickable row with an avatar; selected is left out for rows that open another view. */
 export function listRow({ title, subtitle, extra, trailing, selected, onClick }) {

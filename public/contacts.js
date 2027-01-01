@@ -1,81 +1,34 @@
-import { $, badge, confirmDelete, element, formValues, infoItem, initials, listRow, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
-import { openCompany, refreshCounts } from './navigation.js';
+import { $, badge, element, formValues, infoItem, initials, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
+import { createEntityView } from './entity-view.js';
+import { openCompany } from './navigation.js';
 import { defaultStatusName, loadStatuses, onStatusesChanged, statusBadge } from './statuses.js';
 
-const contactsList = $('#contacts');
-const detail = $('#detail');
 const contactDialog = $('#contact-dialog');
 const contactForm = $('#contact-form');
 const dealForm = $('#deal-form');
 const interactionForm = $('#interaction-form');
-let selectedId = null;
-let currentContact = null;
-let searchVersion = 0;
-let detailVersion = 0;
 let rememberedVerification = false;
 
-async function loadContacts() {
-  refreshCounts();
-  const version = ++searchVersion;
-  try {
-    const params = new URLSearchParams({ q: $('#search').value.trim(), sort: $('#contact-sort').value });
-    if ($('#contact-status').value) params.set('status', $('#contact-status').value);
-    const contacts = await request(`api/contacts?${params}`);
-    if (version !== searchVersion) return;
-    $('#contact-count').textContent = `${contacts.length} ${contacts.length === 1 ? 'contact' : 'contacts'}${contacts.length === 50 ? ' (first 50)' : ''}`;
-    const scrollTop = contactsList.scrollTop;
-    contactsList.replaceChildren();
-    if (!contacts.length) {
-      contactsList.append(element('p', 'empty-list', 'No contacts found.'));
-      return;
-    }
-    for (const contact of contacts) {
-      const activity = contact.last_activity ? `Last activity: ${contact.last_activity} UTC` : 'No activity';
-      contactsList.append(listRow({
-        title: contact.name,
-        subtitle: contact.company_name || contact.email || 'No company or email',
-        extra: $('#contact-sort').value.startsWith('activity') ? activity : undefined,
-        trailing: statusBadge(contact.status),
-        selected: contact.id === selectedId,
-        onClick: () => selectContact(contact.id),
-      }));
-    }
-    contactsList.scrollTop = scrollTop;
-  } catch (error) {
-    if (version === searchVersion) {
-      $('#contact-count').textContent = 'Could not load contacts';
-      showNotice(error.message, true);
-    }
-  }
-}
+const sortedByActivity = () => $('#contact-sort').value.startsWith('activity');
 
-function showPlaceholder(title, text) {
-  detail.hidden = true;
-  $('#empty-detail').hidden = false;
-  $('#empty-detail h2').textContent = title;
-  $('#empty-detail p').textContent = text;
-}
-
-async function selectContact(id) {
-  if (selectedId !== id) detail.parentElement.scrollTop = 0;
-  selectedId = id;
-  currentContact = null;
-  const version = ++detailVersion;
-  showPlaceholder('Loading contact...', 'Please wait.');
-  loadContacts();
-  try {
-    const context = await request(`api/contacts/${id}`);
-    if (version !== detailVersion) return;
-    currentContact = context.contact;
-    renderDetail(context);
-    $('#empty-detail').hidden = true;
-    detail.hidden = false;
-  } catch (error) {
-    if (version !== detailVersion) return;
-    showPlaceholder('Could not load contact', 'Select the contact to try again.');
-    showNotice(error.message, true);
-  }
-}
+const view = createEntityView({
+  singular: 'contact',
+  plural: 'contacts',
+  hint: 'Choose someone from the list to see their details, deals, and activity.',
+  elements: { list: '#contacts', count: '#contact-count', detail: '#detail', empty: '#empty-detail', search: '#search' },
+  filters: () => ({
+    sort: $('#contact-sort').value,
+    ...($('#contact-status').value ? { status: $('#contact-status').value } : {}),
+  }),
+  toRow: (contact) => ({
+    title: contact.name,
+    subtitle: contact.company_name || contact.email || 'No company or email',
+    extra: sortedByActivity() ? (contact.last_activity ? `Last activity: ${contact.last_activity} UTC` : 'No activity') : undefined,
+    trailing: statusBadge(contact.status),
+  }),
+  render: renderDetail,
+  deleteText: ({ name }) => `Delete "${name}", along with all their deals and activity?`,
+});
 
 function companyLink(contact) {
   if (!contact.company_id) return null;
@@ -121,7 +74,7 @@ function renderDetail({ contact, deals, interactions }) {
       try {
         await request(`api/deals/${deal.id}/stage`, { method: 'PATCH', body: JSON.stringify({ stage: stage.value }) });
         showNotice('Deal stage updated.');
-        if (selectedId === contact.id) await selectContact(contact.id);
+        if (view.isSelected(contact.id)) await view.select(contact.id);
       } catch (error) {
         stage.value = deal.stage;
         showNotice(error.message, true);
@@ -172,6 +125,7 @@ $('#new-contact').addEventListener('click', () => {
 });
 
 $('#edit-contact').addEventListener('click', () => {
+  const currentContact = view.current();
   if (!currentContact) return;
   contactForm.dataset.contactId = currentContact.id;
   $('#contact-form-title').textContent = 'Edit contact';
@@ -186,24 +140,6 @@ $('#edit-contact').addEventListener('click', () => {
   contactForm.elements.email_verified.checked = rememberedVerification;
   contactForm.elements.email_verified.disabled = false;
   syncVerificationInput();
-});
-
-$('#delete-contact').addEventListener('click', () => {
-  if (!currentContact) return;
-  const { id, name } = currentContact;
-  confirmDelete({
-    title: 'Delete contact',
-    text: `Delete "${name}", along with all their deals and activity? This cannot be undone.`,
-    operation: async () => {
-      await request(`api/contacts/${id}`, { method: 'DELETE' });
-      selectedId = null;
-      currentContact = null;
-      detailVersion++;
-      showPlaceholder('Select a contact', 'Choose someone from the list to see their details, deals, and activity.');
-      showNotice('Contact deleted.');
-      await loadContacts();
-    },
-  });
 });
 
 async function suggestCompanies() {
@@ -239,7 +175,7 @@ contactForm.addEventListener('submit', (event) => {
     const saved = await request(id ? `api/contacts/${id}` : 'api/contacts', { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
     contactDialog.close();
     showNotice('Contact saved.');
-    await selectContact(saved.id);
+    await view.select(saved.id);
   });
 });
 
@@ -247,13 +183,13 @@ $('#new-deal').addEventListener('click', () => openDialog($('#deal-dialog'), dea
 dealForm.addEventListener('submit', (event) => {
   event.preventDefault();
   submitForm(dealForm, async () => {
-    const id = selectedId;
+    const { id } = view.current();
     const values = formValues(dealForm);
     if (!values.title) throw new Error('Deal name is required.');
     await request('api/deals', { method: 'POST', body: JSON.stringify({ ...values, value: Number(values.value), contact_id: id }) });
     $('#deal-dialog').close();
     showNotice('Deal added.');
-    if (selectedId === id) await selectContact(id);
+    if (view.isSelected(id)) await view.select(id);
   });
 });
 
@@ -261,41 +197,26 @@ $('#new-interaction').addEventListener('click', () => openDialog($('#interaction
 interactionForm.addEventListener('submit', (event) => {
   event.preventDefault();
   submitForm(interactionForm, async () => {
-    const id = selectedId;
+    const { id } = view.current();
     const values = formValues(interactionForm);
     if (!values.summary) throw new Error('Summary is required.');
     const payload = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ''));
     await request('api/interactions', { method: 'POST', body: JSON.stringify({ ...payload, contact_id: id }) });
     $('#interaction-dialog').close();
     showNotice('Activity logged.');
-    if (selectedId === id) await selectContact(id);
+    if (view.isSelected(id)) await view.select(id);
   });
 });
 
-let searchTimer;
-$('#search').addEventListener('input', () => {
-  searchVersion++;
-  clearTimeout(searchTimer);
-  contactsList.scrollTop = 0;
-  searchTimer = setTimeout(loadContacts, 200);
-});
+for (const selector of ['#contact-sort', '#contact-status']) $(selector).addEventListener('change', view.reloadList);
 
-for (const selector of ['#contact-sort', '#contact-status']) {
-  $(selector).addEventListener('change', () => {
-    clearTimeout(searchTimer);
-    contactsList.scrollTop = 0;
-    loadContacts();
-  });
-}
+onStatusesChanged(() => view.show());
 
-onStatusesChanged(() => (selectedId ? selectContact(selectedId) : loadContacts()));
-
-/** Reloads the view, optionally switching to another contact. */
-export async function showContacts(id = selectedId) {
+export async function showContacts(id) {
   try {
     await loadStatuses();
   } catch (error) {
     showNotice(error.message, true);
   }
-  return id ? selectContact(id) : loadContacts();
+  return view.show(id);
 }

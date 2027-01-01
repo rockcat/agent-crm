@@ -1,68 +1,24 @@
-import { $, badge, confirmDelete, contactCount, element, emptyMessage, formValues, infoItem, initials, listRow, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
-import { openContact, refreshCounts } from './navigation.js';
+import { $, badge, contactCount, element, emptyMessage, formValues, infoItem, initials, listRow, openDialog, request, showNotice, submitForm, websiteLink } from './ui.js';
+import { createEntityView } from './entity-view.js';
+import { openContact } from './navigation.js';
 import { statusBadge } from './statuses.js';
 
-const list = $('#companies');
-const detail = $('#company-detail');
-const empty = $('#company-empty');
 const dialog = $('#company-dialog');
 const form = $('#company-form');
-let selectedId = null;
-let currentCompany = null;
-let searchVersion = 0;
-let detailVersion = 0;
 
-async function loadCompanies() {
-  refreshCounts();
-  const version = ++searchVersion;
-  try {
-    const companies = await request(`api/companies?${new URLSearchParams({ q: $('#company-search').value.trim() })}`);
-    if (version !== searchVersion) return;
-    $('#company-count').textContent = `${companies.length} ${companies.length === 1 ? 'company' : 'companies'}${companies.length === 50 ? ' (first 50)' : ''}`;
-    const { scrollTop } = list;
-    list.replaceChildren(...companies.map((company) => listRow({
-      title: company.name,
-      subtitle: company.sector || company.website || 'No details yet',
-      trailing: element('span', 'badge', contactCount(company.contact_count)),
-      selected: company.id === selectedId,
-      onClick: () => selectCompany(company.id),
-    })));
-    if (!companies.length) list.append(emptyMessage('No companies found.'));
-    list.scrollTop = scrollTop;
-  } catch (error) {
-    if (version !== searchVersion) return;
-    $('#company-count').textContent = 'Could not load companies';
-    showNotice(error.message, true);
-  }
-}
-
-function showPlaceholder(title, text) {
-  detail.hidden = true;
-  empty.hidden = false;
-  empty.querySelector('h2').textContent = title;
-  empty.querySelector('p').textContent = text;
-}
-
-async function selectCompany(id) {
-  if (selectedId !== id) detail.parentElement.scrollTop = 0;
-  selectedId = id;
-  currentCompany = null;
-  const version = ++detailVersion;
-  showPlaceholder('Loading company...', 'Please wait.');
-  loadCompanies();
-  try {
-    const context = await request(`api/companies/${id}`);
-    if (version !== detailVersion) return;
-    currentCompany = context.company;
-    renderDetail(context);
-    empty.hidden = true;
-    detail.hidden = false;
-  } catch (error) {
-    if (version !== detailVersion) return;
-    showPlaceholder('Could not load company', 'Select the company to try again.');
-    showNotice(error.message, true);
-  }
-}
+const view = createEntityView({
+  singular: 'company',
+  plural: 'companies',
+  hint: 'Choose one from the list to see its details, contacts, and deals.',
+  elements: { list: '#companies', count: '#company-count', detail: '#company-detail', empty: '#company-empty', search: '#company-search' },
+  toRow: (company) => ({
+    title: company.name,
+    subtitle: company.sector || company.website || 'No details yet',
+    trailing: element('span', 'badge', contactCount(company.contact_count)),
+  }),
+  render: renderDetail,
+  deleteText: ({ name }) => `Delete "${name}" and its details?`,
+});
 
 function dealRow(deal) {
   const row = element('div', 'deal-row');
@@ -106,25 +62,7 @@ function openForm(company) {
 
 $('#new-company').addEventListener('click', () => openForm(null));
 $('#edit-company').addEventListener('click', () => {
-  if (currentCompany) openForm(currentCompany);
-});
-
-$('#delete-company').addEventListener('click', () => {
-  if (!currentCompany) return;
-  const { id, name } = currentCompany;
-  confirmDelete({
-    title: 'Delete company',
-    text: `Delete "${name}" and its details? This cannot be undone.`,
-    operation: async () => {
-      await request(`api/companies/${id}`, { method: 'DELETE' });
-      selectedId = null;
-      currentCompany = null;
-      detailVersion++;
-      showPlaceholder('Select a company', 'Choose one from the list to see its details, contacts, and deals.');
-      showNotice('Company deleted.');
-      await loadCompanies();
-    },
-  });
+  if (view.current()) openForm(view.current());
 });
 
 form.addEventListener('submit', (event) => {
@@ -137,19 +75,8 @@ form.addEventListener('submit', (event) => {
     const saved = await request(id ? `api/companies/${id}` : 'api/companies', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(payload) });
     dialog.close();
     showNotice('Company saved.');
-    await selectCompany(saved.id);
+    await view.select(saved.id);
   });
 });
 
-let searchTimer;
-$('#company-search').addEventListener('input', () => {
-  searchVersion++;
-  clearTimeout(searchTimer);
-  list.scrollTop = 0;
-  searchTimer = setTimeout(loadCompanies, 200);
-});
-
-/** Reloads the view, optionally switching to another company. */
-export function showCompanies(id = selectedId) {
-  return id ? selectCompany(id) : loadCompanies();
-}
+export const showCompanies = view.show;
