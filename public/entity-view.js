@@ -1,5 +1,5 @@
 import { $, confirmDelete, countOf, emptyMessage, listRow, request, showNotice } from './ui.js';
-import { refreshCounts } from './navigation.js';
+import { recordRoute, refreshCounts } from './navigation.js';
 
 const PAGE_SIZE = 50;
 
@@ -47,6 +47,7 @@ export function createEntityView({ singular, plural, hint, elements, filters = (
     if (selectedId !== id) detail.parentElement.scrollTop = 0;
     selectedId = id;
     current = null;
+    recordRoute(plural, id);
     const version = ++detailVersion;
     showPlaceholder(`Loading ${singular}...`, 'Please wait.');
     load();
@@ -68,6 +69,7 @@ export function createEntityView({ singular, plural, hint, elements, filters = (
     selectedId = null;
     current = null;
     detailVersion++;
+    recordRoute(plural, null, { replace: true });
     showPlaceholder(`Select a ${singular}`, hint);
     await load();
   }
@@ -100,10 +102,11 @@ export function createEntityView({ singular, plural, hint, elements, filters = (
 
   return {
     current: () => current,
+    selectedId: () => selectedId,
     isSelected: (id) => selectedId === id,
     select,
     reloadList,
-    /** Reloads the view, optionally switching to another entity. */
-    show: (id = selectedId) => (id ? select(id) : load()),
+    /** Reloads the view, optionally switching to another entity, or to none with null. */
+    show: (id = selectedId) => (id ? select(id) : clearSelection()),
   };
 }

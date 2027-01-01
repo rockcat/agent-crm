@@ -81,4 +81,4 @@ form.addEventListener('submit', (event) => {
   });
 });
 
-export const showCompanies = view.show;
+export { view as companiesView };

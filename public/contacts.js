@@ -214,11 +214,17 @@ for (const selector of ['#contact-sort', '#contact-status']) $(selector).addEven
 
 onStatusesChanged(() => view.show());
 
-export async function showContacts(id) {
+let showVersion = 0;
+
+/** Statuses load first, because the filter and the badges need them. */
+async function show(id) {
+  const version = ++showVersion;
   try {
     await loadStatuses();
   } catch (error) {
     showNotice(error.message, true);
   }
-  return view.show(id);
+  if (version === showVersion) await view.show(id);
 }
+
+export const contactsView = { show, selectedId: view.selectedId };

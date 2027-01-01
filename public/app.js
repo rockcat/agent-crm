@@ -1,9 +1,9 @@
-import { showCampaigns } from './campaigns.js';
-import { showCompanies } from './companies.js';
-import { showContacts } from './contacts.js';
-import { openView, registerView } from './navigation.js';
+import { campaignsView } from './campaigns.js';
+import { companiesView } from './companies.js';
+import { contactsView } from './contacts.js';
+import { openCurrentRoute, registerView } from './navigation.js';
 
-registerView('contacts', showContacts);
-registerView('companies', showCompanies);
-registerView('campaigns', showCampaigns);
-openView('contacts');
+registerView('contacts', contactsView);
+registerView('companies', companiesView);
+registerView('campaigns', campaignsView);
+openCurrentRoute();

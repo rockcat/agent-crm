@@ -197,4 +197,4 @@ memberDialog.addEventListener('close', () => {
   view.show();
 });
 
-export const showCampaigns = view.show;
+export { view as campaignsView };
