@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
+import packageInfo from '../package.json' with { type: 'json' };
 import { CampaignInput, CampaignMembersInput, CampaignUpdateInput } from './campaigns.ts';
 import { CompanyInput, CompanySectorInput, CompanyUpdateInput } from './companies.ts';
 import { crmService, ContactInput, DealInput, InteractionInput } from './service.ts';
@@ -17,7 +18,7 @@ const campaignResult = (id: number, data: unknown) => resultOrNotFound('Campaign
 export function createCrmMcpServer() {
   const server = new McpServer({
     name: 'minimal-agent-crm',
-    version: '1.0.0',
+    version: packageInfo.version,
   });
 
   server.registerTool(
