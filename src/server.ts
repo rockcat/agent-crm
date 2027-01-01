@@ -79,6 +79,35 @@ app.patch("/api/companies/:id/sector", async (c) => {
   return company ? c.json(company) : c.json({ error: "Not found" }, 404);
 });
 
+app.get("/api/campaigns", (c) => c.json(crmService.searchCampaigns(c.req.query("q"))));
+
+app.post("/api/campaigns", async (c) => c.json(crmService.createCampaign(await c.req.json()), 201));
+
+app.get("/api/campaigns/:id", (c) => {
+  const context = crmService.getCampaignContext(Number(c.req.param("id")));
+  return context ? c.json(context) : c.json({ error: "Not found" }, 404);
+});
+
+app.patch("/api/campaigns/:id", async (c) => {
+  const campaign = crmService.updateCampaign(Number(c.req.param("id")), await c.req.json());
+  return campaign ? c.json(campaign) : c.json({ error: "Not found" }, 404);
+});
+
+app.delete("/api/campaigns/:id", (c) => {
+  const campaign = crmService.deleteCampaign(Number(c.req.param("id")));
+  return campaign ? c.json(campaign) : c.json({ error: "Not found" }, 404);
+});
+
+app.post("/api/campaigns/:id/members", async (c) => {
+  const campaign = crmService.addCampaignMembers(Number(c.req.param("id")), await c.req.json());
+  return campaign ? c.json(campaign) : c.json({ error: "Not found" }, 404);
+});
+
+app.delete("/api/campaigns/:id/members/:memberId", (c) => {
+  const campaign = crmService.removeCampaignMembers(Number(c.req.param("id")), { member_ids: [Number(c.req.param("memberId"))] });
+  return campaign ? c.json(campaign) : c.json({ error: "Not found" }, 404);
+});
+
 app.get("/api/counts", (c) => c.json(crmService.getCounts()));
 
 app.get("/api/statuses", (c) => c.json(crmService.listStatuses()));

@@ -1,4 +1,5 @@
 import * as z from 'zod/v4';
+import { campaignsOf } from './campaigns.ts';
 import { db, transaction } from './db.ts';
 import { ConflictError } from './errors.ts';
 
@@ -70,7 +71,7 @@ export const companyService = {
       SELECT d.*, c.name AS contact_name FROM deals d LEFT JOIN contacts c ON c.id = d.contact_id
       WHERE d.company_id = ? ORDER BY d.updated_at DESC, d.id DESC
     `).all(companyId);
-    return { company, contacts, deals };
+    return { company, contacts, deals, campaigns: campaignsOf('organisation', companyId) };
   },
 
   createCompany(raw: z.input<typeof CompanyInput>) {

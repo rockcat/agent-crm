@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
+import { CampaignInput, CampaignMembersInput, CampaignUpdateInput } from './campaigns.ts';
 import { CompanyInput, CompanySectorInput, CompanyUpdateInput } from './companies.ts';
 import { crmService, ContactInput, DealInput, InteractionInput } from './service.ts';
 
@@ -7,9 +8,11 @@ const jsonResult = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
 });
 
-const companyResult = (companyId: number, company: unknown) => company
-  ? jsonResult(company)
-  : { isError: true, content: [{ type: 'text' as const, text: `Company ${companyId} not found` }] };
+const resultOrNotFound = (noun: string, id: number, data: unknown) => data
+  ? jsonResult(data)
+  : { isError: true, content: [{ type: 'text' as const, text: `${noun} ${id} not found` }] };
+const companyResult = (id: number, data: unknown) => resultOrNotFound('Company', id, data);
+const campaignResult = (id: number, data: unknown) => resultOrNotFound('Campaign', id, data);
 
 export function createCrmMcpServer() {
   const server = new McpServer({
@@ -41,14 +44,10 @@ export function createCrmMcpServer() {
   server.registerTool(
     'get_contact_context',
     {
-      description: 'Fetch full profile, active deals, and recent interaction history for a contact ID.',
+      description: 'Fetch full profile, campaigns, active deals, and recent interaction history for a contact ID.',
       inputSchema: z.object({ contact_id: z.number().int() }),
     },
-    async ({ contact_id }) => {
-      const ctx = crmService.getContactContext(contact_id);
-      if (!ctx) return { isError: true, content: [{ type: 'text', text: `Contact ${contact_id} not found` }] };
-      return jsonResult(ctx);
-    }
+    async ({ contact_id }) => resultOrNotFound('Contact', contact_id, crmService.getContactContext(contact_id))
   );
 
   server.registerTool(
@@ -72,7 +71,7 @@ export function createCrmMcpServer() {
   server.registerTool(
     'get_company_context',
     {
-      description: 'Fetch a company with its details, contacts, and deals.',
+      description: 'Fetch a company with its details, contacts, deals, and campaigns.',
       inputSchema: z.object({ company_id: z.number().int() }),
     },
     async ({ company_id }) => companyResult(company_id, crmService.getCompanyContext(company_id))
@@ -103,6 +102,60 @@ export function createCrmMcpServer() {
       inputSchema: CompanySectorInput.extend({ company_id: z.number().int() }),
     },
     async ({ company_id, sector }) => companyResult(company_id, crmService.updateCompanySector(company_id, { sector }))
+  );
+
+  server.registerTool(
+    'search_campaigns',
+    {
+      description: 'Search marketing campaigns by name. Omit the query to list them.',
+      inputSchema: z.object({ query: z.string().optional() }),
+    },
+    async ({ query }) => jsonResult(crmService.searchCampaigns(query))
+  );
+
+  server.registerTool(
+    'get_campaign_context',
+    {
+      description: 'Fetch a marketing campaign with its members.',
+      inputSchema: z.object({ campaign_id: z.number().int() }),
+    },
+    async ({ campaign_id }) => campaignResult(campaign_id, crmService.getCampaignContext(campaign_id))
+  );
+
+  server.registerTool(
+    'create_campaign',
+    {
+      description: 'Create a marketing campaign that targets either individuals or organisations.',
+      inputSchema: CampaignInput,
+    },
+    async (input) => jsonResult(crmService.createCampaign(input))
+  );
+
+  server.registerTool(
+    'update_campaign',
+    {
+      description: 'Rename a campaign, or change its focus while it has no members.',
+      inputSchema: CampaignUpdateInput.extend({ campaign_id: z.number().int() }),
+    },
+    async ({ campaign_id, ...changes }) => campaignResult(campaign_id, crmService.updateCampaign(campaign_id, changes))
+  );
+
+  server.registerTool(
+    'add_campaign_members',
+    {
+      description: 'Add contacts or companies to a campaign, depending on its focus.',
+      inputSchema: CampaignMembersInput.extend({ campaign_id: z.number().int() }),
+    },
+    async ({ campaign_id, member_ids }) => campaignResult(campaign_id, crmService.addCampaignMembers(campaign_id, { member_ids }))
+  );
+
+  server.registerTool(
+    'remove_campaign_members',
+    {
+      description: 'Remove contacts or companies from a campaign. They are not deleted.',
+      inputSchema: CampaignMembersInput.extend({ campaign_id: z.number().int() }),
+    },
+    async ({ campaign_id, member_ids }) => campaignResult(campaign_id, crmService.removeCampaignMembers(campaign_id, { member_ids }))
   );
 
   server.registerTool(

@@ -1,4 +1,5 @@
 import * as z from 'zod/v4';
+import { campaignService, campaignsOf } from './campaigns.ts';
 import { companyService, findOrCreateCompany } from './companies.ts';
 import { db, transaction } from './db.ts';
 import { validationError } from './errors.ts';
@@ -50,6 +51,7 @@ function validateVerification(email: string | null | undefined, verified: boolea
 export const crmService = {
   ...companyService,
   ...statusService,
+  ...campaignService,
 
   searchContacts(query?: string, status?: string, sort: z.infer<typeof ContactSort> = 'newest') {
     const order = ContactSort.parse(sort);
@@ -85,7 +87,8 @@ export const crmService = {
   /** Totals for the whole database, unlike the searches, which return at most 50 rows. */
   getCounts() {
     return db.prepare(`
-      SELECT (SELECT COUNT(*) FROM contacts) AS contacts, (SELECT COUNT(*) FROM companies) AS companies
+      SELECT (SELECT COUNT(*) FROM contacts) AS contacts, (SELECT COUNT(*) FROM companies) AS companies,
+        (SELECT COUNT(*) FROM campaigns) AS campaigns
     `).get();
   },
 
@@ -100,7 +103,7 @@ export const crmService = {
       .prepare(`SELECT * FROM interactions WHERE contact_id = ? ORDER BY created_at DESC LIMIT 20`)
       .all(contactId);
 
-    return { contact, deals, interactions };
+    return { contact, deals, interactions, campaigns: campaignsOf('individual', contactId) };
   },
 
   upsertContact(raw: z.input<typeof ContactInput>) {

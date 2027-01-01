@@ -155,6 +155,6 @@ test('activity sort finds recently active contacts beyond the default 50 results
   crmService.logInteraction({ contact_id: Number(recent?.id), type: 'call', summary: 'Follow up' });
   const results = crmService.searchContacts('', undefined, 'activity');
   assert.equal(results.length, 50);
-  assert.deepEqual({ ...crmService.getCounts() }, { contacts: 56, companies: 0 });
+  assert.deepEqual({ ...crmService.getCounts() }, { contacts: 56, companies: 0, campaigns: 0 });
   assert.equal(results[0].name, 'Recently active');
 });

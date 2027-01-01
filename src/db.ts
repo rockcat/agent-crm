@@ -64,6 +64,24 @@ db.exec(`
     position INTEGER NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS campaigns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    focus TEXT NOT NULL CHECK (focus IN ('individual', 'organisation')),
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS campaign_members (
+    campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+    contact_id INTEGER REFERENCES contacts(id) ON DELETE CASCADE,
+    company_id INTEGER REFERENCES companies(id) ON DELETE CASCADE,
+    CHECK ((contact_id IS NULL) <> (company_id IS NULL)),
+    UNIQUE (campaign_id, contact_id),
+    UNIQUE (campaign_id, company_id)
+  );
+
+  CREATE INDEX IF NOT EXISTS campaign_members_contact ON campaign_members (contact_id);
+  CREATE INDEX IF NOT EXISTS campaign_members_company ON campaign_members (company_id);
   CREATE INDEX IF NOT EXISTS interactions_contact_created_at ON interactions (contact_id, created_at);
 `);
 
